@@ -133,7 +133,7 @@
 <script>
 function unblockAttempt(attemptId) {
     if (!confirm('Buka kunci ujian untuk siswa ini? Setelah dibuka, siswa dapat melanjutkan pengerjaan ujian.')) return;
-    fetch("{{ route('teacher.exams.update_status') }}", {
+    fetch("{{ url('/teacher/attempts') }}/" + attemptId + "/update-status", {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -141,7 +141,6 @@ function unblockAttempt(attemptId) {
             'Accept': 'application/json'
         },
         body: JSON.stringify({
-            attempt_id: attemptId,
             teacher_status: 'Remedial / Ujian Ulang'
         })
     }).then(async r => {
