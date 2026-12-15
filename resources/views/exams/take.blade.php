@@ -1,0 +1,2 @@
+@include('exams.student.take')
+
