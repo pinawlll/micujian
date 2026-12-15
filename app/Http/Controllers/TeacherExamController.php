@@ -528,10 +528,17 @@ class TeacherExamController extends Controller
             'teacher_note.max'        => 'Catatan guru maksimal 1000 karakter.',
         ]);
 
-        $attempt->update([
+        $updateData = [
             'teacher_status' => $validated['teacher_status'],
             'teacher_note'   => !empty($validated['teacher_note']) ? trim($validated['teacher_note']) : null,
-        ]);
+        ];
+
+        // Jika guru memberikan status Remedial / Ujian Ulang, buka kunci blokir agar siswa bisa ujian ulang
+        if ($validated['teacher_status'] === 'Remedial / Ujian Ulang' && $attempt->status === 'blocked') {
+            $updateData['status'] = 'in_progress';
+        }
+
+        $attempt->update($updateData);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([

@@ -136,11 +136,11 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         Route::get('/riwayat-ujian', [StudentDashboardController::class, 'history'])->name('student.exams.history');
         Route::get('/teman-sekelas', [StudentDashboardController::class, 'classmates'])->name('student.classmates');
         Route::get('/student/exams', [StudentExamController::class, 'index'])->name('student.exams.index');
-        Route::get('/exams/{exam}/take', [StudentExamController::class, 'take'])->name('student.exams.take');
-        Route::post('/exams/{exam}/save-answer', [StudentExamController::class, 'saveAnswer'])->name('student.exams.save_answer');
-        Route::post('/exams/{exam}/submit', [StudentExamController::class, 'submit'])->name('student.exams.submit');
-        Route::post('/exams/{exam}/violation', [StudentExamController::class, 'logViolation'])->name('student.exams.violation');
-        Route::get('/attempts/{attempt}/result', [StudentExamController::class, 'result'])->name('student.exams.result');
+        Route::get('/exams/{exam}/take', [StudentExamController::class, 'take'])->name('student.exams.take')->middleware('exam.ownership');
+        Route::post('/exams/{exam}/save-answer', [StudentExamController::class, 'saveAnswer'])->name('student.exams.save_answer')->middleware('exam.ownership');
+        Route::post('/exams/{exam}/submit', [StudentExamController::class, 'submit'])->name('student.exams.submit')->middleware('exam.ownership');
+        Route::post('/exams/{exam}/violation', [StudentExamController::class, 'logViolation'])->name('student.exams.violation')->middleware('exam.ownership');
+        Route::get('/attempts/{attempt}/result', [StudentExamController::class, 'result'])->name('student.exams.result')->middleware('exam.ownership');
     });
 
     // Route Khusus Admin (Hanya Manajemen & Ekspor Akun Guru/Siswa)

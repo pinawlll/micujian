@@ -57,7 +57,8 @@
                         <th class="py-3.5 px-6">Nama Siswa</th>
                         <th class="py-3.5 px-6 text-center">Status Ujian</th>
                         <th class="py-3.5 px-6 text-center">Jumlah Pelanggaran</th>
-                        <th class="py-3.5 px-6">Detail Log Aktivitas</th>
+                        <th class="py-3.5 px-6">Log Aktivitas</th>
+                        <th class="py-3.5 px-6 text-center">Aksi Guru</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -74,13 +75,17 @@
                                 <span class="text-xs text-slate-400 font-normal block">NIS/Email: {{ $studentNis }}</span>
                             </td>
                             <td class="py-4 px-6 text-center">
-                                @if($attempt->status === 'submitted' || !empty($attempt->submitted_at))
+                                @if($attempt->status === 'blocked')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 animate-shake">
+                                        <span class="w-1.5 h-1.5 bg-rose-500 rounded-full mr-1.5"></span> Terblokir
+                                    </span>
+                                @elseif($attempt->status === 'submitted' || !empty($attempt->submitted_at))
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5"></span> Selesai
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                        <span class="w-1.5 h-1.5 bg-amber-500 rounded-full mr-1.5 animate-pulse"></span> Berjalan
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
+                                        <span class="w-1.5 h-1.5 bg-amber-500 rounded-full mr-1.5"></span> Berjalan
                                     </span>
                                 @endif
                             </td>
@@ -92,7 +97,7 @@
                             <td class="py-4 px-6 text-xs space-y-1">
                                 @forelse($logs ?? [] as $log)
                                     <div class="text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-medium">
-                                        <span class="font-bold text-rose-600">[{{ isset($log['timestamp']) ? \Carbon\Carbon::parse($log['timestamp'])->format('H:i:s') : '-' }}]</span>
+                                        <span class="font-bold text-rose-600">{{ isset($log['timestamp']) ? \Carbon\Carbon::parse($log['timestamp'])->format('H:i:s') : '-' }}</span>
                                         <span class="text-slate-800 font-bold ml-1">{{ $log['event_type'] ?? $log['event'] ?? $log['message'] ?? 'Perpindahan Tab' }}</span>
                                     </div>
                                 @empty
@@ -100,6 +105,14 @@
                                         <i class="fa-solid fa-circle-check"></i> Tidak ada indikasi kecurangan terdeteksi.
                                     </span>
                                 @endforelse
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                @if($attempt->status === 'blocked')
+                                    <button class="px-3 py-1 rounded-xs text-xs font-medium bg-rose-200 text-rose-700 hover:bg-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-300 transition"
+                                            onclick="unblockAttempt({{ $attempt->id }})">
+                                        Aktifkan Kembali
+                                    </button>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -115,4 +128,33 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+function unblockAttempt(attemptId) {
+    if (!confirm('Buka kunci ujian untuk siswa ini? Setelah dibuka, siswa dapat melanjutkan pengerjaan ujian.')) return;
+    fetch("{{ route('teacher.exams.update_status') }}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+            attempt_id: attemptId,
+            teacher_status: 'Remedial / Ujian Ulang'
+        })
+    }).then(async r => {
+        let d = {};
+        try { d = await r.json(); } catch(e) {}
+        if (d.success) {
+            location.reload();
+        } else {
+            alert(d.message || 'Gagal membuka kunci.');
+        }
+    }).catch(() => alert('Gagal terhubung ke server.'));
+}
+</script>
+@endpush
+
 @endsection

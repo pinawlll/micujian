@@ -505,8 +505,18 @@
                 answer: answer
             })
         })
-        .then(response => response.json())
+        .then(async response => {
+            let data = {};
+            try { data = await response.json(); } catch (e) {}
+            if (response.status === 403 && data && (data.status === 'blocked' || (data.message || '').toLowerCase().includes('kunci'))) {
+                // Blokir terdeteksi dari server - paksa redirect
+                window.location.href = (typeof DASHBOARD_URL !== 'undefined') ? DASHBOARD_URL : "{{ route('dashboard') }}";
+                return null;
+            }
+            return data;
+        })
         .then(data => {
+            if (data === null) return;
             if (statusEl) {
                 statusEl.innerHTML = '<span class="text-emerald-700 font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600"></i> <span>Tersimpan</span></span>';
                 setTimeout(() => {
@@ -548,6 +558,8 @@
     let isTabActive = true;
     let lastEventTime = 0;
 
+    const DASHBOARD_URL = "{{ route('dashboard') }}";
+
     function logTabActivity(eventType) {
         const now = Date.now();
         // Debounce / Cooldown 2 detik (2000ms) agar event blur dan visibilitychange tidak mencatat timestamp yang sama dua kali
@@ -581,13 +593,62 @@
                 event_type: eventType
             })
         })
-        .then(response => response.json())
-        .then(data => {
-            if (data && data.violation_count) {
-                tabSwitchCount = data.violation_count;
+        .then(async response => {
+            let data = {};
+            try { data = await response.json(); } catch (e) {}
+            return { ok: response.ok, status: response.status, data };
+        })
+        .then(({ ok, status, data }) => {
+            if (data && typeof data.violation_count !== 'undefined') {
+                tabSwitchCount = parseInt(data.violation_count, 10) || tabSwitchCount;
                 if (switchInput) switchInput.value = tabSwitchCount;
                 if (violationInput) violationInput.value = tabSwitchCount;
                 if (modalDisplay) modalDisplay.textContent = tabSwitchCount;
+            }
+
+            // Jika server mengembalikan blocked (>=3 pelanggaran) -> kunci & redirect paksa
+            if (data && data.status === 'blocked') {
+                // Hilangkan modal peringatan biasa, tampilkan modal blokir permanen
+                const warningModal = document.getElementById('warning-tab-modal');
+                if (warningModal) {
+                    const msgEl = warningModal.querySelector('p.text-xs');
+                    const titleEl = warningModal.querySelector('h3');
+                    const btn = warningModal.querySelector('button');
+                    if (titleEl) titleEl.textContent = 'UJIAN DIKUNCI!';
+                    if (msgEl) msgEl.innerHTML = '<span class="font-black text-rose-700">Sesi ujian Anda telah DIKUNCI karena melanggar batas maksimal 3 kali berpindah tab/keluar jendela. Anda tidak dapat melanjutkan ujian.</span>';
+                    if (btn) {
+                        btn.textContent = 'Kembali ke Dashboard';
+                        btn.onclick = function() { window.location.href = DASHBOARD_URL; };
+                    }
+                    warningModal.classList.remove('hidden');
+                }
+                // Nonaktifkan semua input & tombol submit
+                document.querySelectorAll('#exam-form input, #exam-form textarea, #exam-form button').forEach(el => {
+                    if (el.id !== 'warning-tab-modal') el.disabled = true;
+                });
+                // Paksa redirect setelah 2 detik
+                setTimeout(() => { window.location.href = DASHBOARD_URL; }, 2000);
+                return;
+            }
+
+            // Jika warning (1-2 pelanggaran), tampilkan pesan peringatan bertingkat
+            if (data && data.status === 'warning') {
+                const warningModal = document.getElementById('warning-tab-modal');
+                if (warningModal) {
+                    const msgEl = warningModal.querySelector('p.text-xs');
+                    const titleEl = warningModal.querySelector('h3');
+                    if (titleEl) titleEl.textContent = 'Peringatan Integritas Ujian!';
+                    if (msgEl) {
+                        msgEl.innerHTML = `
+                            <span class="block text-rose-700 font-bold mb-2">Anda terdeteksi meninggalkan tab ujian atau membuka aplikasi lain.</span>
+                            <span class="block font-black text-rose-700 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                                Pelanggaran: ${data.violation_count || tabSwitchCount} / 3
+                            </span>
+                            <span class="block mt-2 text-rose-600 font-semibold">Sisa kesempatan: ${data.remaining ?? (3 - (data.violation_count || tabSwitchCount))} kali lagi. Satu pelanggaran lagi akan mengunci ujian!</span>
+                        `;
+                    }
+                    warningModal.classList.remove('hidden');
+                }
             }
         })
         .catch(err => {

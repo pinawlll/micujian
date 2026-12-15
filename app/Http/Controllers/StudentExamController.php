@@ -53,14 +53,27 @@ class StudentExamController extends Controller
             ->where('student_id', $user->id)
             ->first();
 
-        if ($existingAttempt && (
-            in_array($existingAttempt->status, ['submitted', 'completed']) || 
-            !empty($existingAttempt->submitted_at) || 
-            !empty($existingAttempt->completed_at)
-        )) {
-            return redirect()
-                ->route('student.exams.result', $existingAttempt->id)
-                ->with('info', 'Anda sudah menyelesaikan ujian ini.');
+        if ($existingAttempt) {
+            // Jika status blocked, cek apakah guru telah memberikan status Remedial/Ujian Ulang
+            $isBlocked = $existingAttempt->status === 'blocked';
+            $teacherStatus = strtolower((string) ($existingAttempt->teacher_status ?? ''));
+            $isRemedial = str_contains($teacherStatus, 'remedial') || str_contains($teacherStatus, 'ulang');
+
+            if ($isBlocked && !$isRemedial) {
+                return redirect()
+                    ->route($targetDashboard)
+                    ->with('error', 'Sesi ujian Anda telah DIKUNCI karena terdeteksi pelanggaran (berpindah tab/keluar jendela). Hubungi guru pengampu untuk pengajuan Remedial / Ujian Ulang.');
+            }
+
+            if (!$isBlocked && (
+                in_array($existingAttempt->status, ['submitted', 'completed']) ||
+                !empty($existingAttempt->submitted_at) ||
+                !empty($existingAttempt->completed_at)
+            )) {
+                return redirect()
+                    ->route('student.exams.result', $existingAttempt->id)
+                    ->with('info', 'Anda sudah menyelesaikan ujian ini.');
+            }
         }
 
         // 2. Validasi status keaktifan ujian
@@ -262,6 +275,13 @@ class StudentExamController extends Controller
             ]
         );
 
+        // Guard: tolak submit jika attempt sudah ter-blocked karena pelanggaran
+        if ($attempt->status === 'blocked') {
+            return redirect()
+                ->route('dashboard.mts')
+                ->with('error', 'Sesi ujian Anda telah DIKUNCI karena terdeteksi pelanggaran. Jawaban tidak dapat dikumpulkan.');
+        }
+
         foreach ($questions as $question) {
             $hasInput = isset($userAnswers[$question->id]) || isset($userAnswers[(string)$question->id]);
             $answerInput = $hasInput ? ($userAnswers[$question->id] ?? $userAnswers[(string)$question->id]) : null;
@@ -439,6 +459,21 @@ class StudentExamController extends Controller
             ->first();
 
         if (!$attempt) {
+            // Cek apakah ada attempt sudah ter-blokir (pelanggaran terdeteksi)
+            $blockedAttempt = ExamAttempt::where('exam_id', $exam->id)
+                ->where('student_id', $user->id)
+                ->where('status', 'blocked')
+                ->latest()
+                ->first();
+
+            if ($blockedAttempt) {
+                return response()->json([
+                    'status'  => 'error',
+                    'success' => false,
+                    'message' => 'Sesi ujian Anda telah dikunci karena terdeteksi pelanggaran (berpindah tab/keluar jendela).',
+                ], 403);
+            }
+
             $attempt = ExamAttempt::firstOrCreate(
                 [
                     'exam_id' => $exam->id,
@@ -449,6 +484,15 @@ class StudentExamController extends Controller
                     'started_at' => now(),
                 ]
             );
+        }
+
+        // Guard: jika attempt sudah ter-blocked, tolak pemuatan jawaban
+        if ($attempt->status === 'blocked') {
+            return response()->json([
+                'status'  => 'error',
+                'success' => false,
+                'message' => 'Sesi ujian Anda telah dikunci karena terdeteksi pelanggaran (berpindah tab/keluar jendela).',
+            ], 403);
         }
 
         $question = $exam->questions()->find($questionId) ?? \App\Models\Question::find($questionId);
@@ -509,15 +553,15 @@ class StudentExamController extends Controller
 
     /**
      * Endpoint AJAX untuk mencatat pelanggaran integritas ujian (berpindah tab / blur) secara real-time.
+     * Menggunakan sistem peringatan bertingkat: 1 & 2 warning, >= 3 langsung block permanen.
      */
     public function logViolation(Request $request, Exam $exam)
     {
         $user = Auth::user();
 
-        // Cari attempt pengerjaan siswa yang sedang berjalan untuk ujian ini
+        // Cari attempt pengerjaan siswa
         $attempt = ExamAttempt::where('exam_id', $exam->id)
             ->where('student_id', $user->id)
-            ->where('status', 'in_progress')
             ->latest()
             ->first();
 
@@ -529,10 +573,20 @@ class StudentExamController extends Controller
             ], 404);
         }
 
+        // Jika sudah blocked atau status submitted/completed, tolak total
+        if ($attempt->status === 'blocked' || in_array($attempt->status, ['submitted', 'completed'])) {
+            return response()->json([
+                'status'          => 'blocked',
+                'success'         => false,
+                'violation_count' => (int) ($attempt->violation_count ?? $attempt->tab_switches_count ?? 0),
+                'message'         => 'Sesi ujian Anda telah dikunci karena pelanggaran.',
+            ], 403);
+        }
+
         $eventType = $request->input('event_type', 'Tab Inactive');
         $timestamp = now()->toISOString();
 
-        // Decode log aktivitas sebelumnya
+        // Decode log aktivitas
         $logs = $attempt->activity_log;
         if (is_string($logs)) {
             $logs = json_decode($logs, true) ?? [];
@@ -541,20 +595,21 @@ class StudentExamController extends Controller
             $logs = [];
         }
 
+        $maxViolations = 3;
         $currentViolations = (int) ($attempt->violation_count ?? $attempt->tab_switches_count ?? 0);
 
-        // Server-side cooldown 2 detik: jika event sebelumnya kurang dari 2 detik yang lalu, abaikan duplikat blur & visibilitychange
+        // Cooldown / deduplikasi 5 detik
         if (!empty($logs)) {
             $lastLog = end($logs);
             if (isset($lastLog['timestamp'])) {
                 try {
                     $lastTime = \Carbon\Carbon::parse($lastLog['timestamp']);
-                    if (abs(now()->diffInSeconds($lastTime)) < 2) {
+                    if ($lastTime->diffInSeconds(now()) < 5) {
                         return response()->json([
                             'status'          => 'success',
                             'success'         => true,
                             'violation_count' => $currentViolations,
-                            'message'         => 'Event diabaikan (cooldown 2 detik server).',
+                            'message'         => 'Event diabaikan (cooldown).',
                         ]);
                     }
                 } catch (\Exception $e) {}
@@ -581,13 +636,29 @@ class StudentExamController extends Controller
             $updatePayload['tab_switches_count'] = $newCount;
         }
 
+        // KONDISI KERAS: Jika sudah mencapai atau melebihi 3 kali, langsung BLOCK
+        if ($newCount >= $maxViolations) {
+            $updatePayload['status'] = 'blocked';
+            $attempt->update($updatePayload);
+
+            return response()->json([
+                'status'          => 'blocked',
+                'success'         => true,
+                'violation_count' => $newCount,
+                'message'         => 'Batas maksimal pelanggaran (3 kali) telah terlampaui. Sesi ujian Anda dikunci permanen.',
+            ], 403);
+        }
+
+        // Peringatan ke-1 atau ke-2
         $attempt->update($updatePayload);
+        $remaining = $maxViolations - $newCount;
 
         return response()->json([
-            'status'          => 'success',
+            'status'          => 'warning',
             'success'         => true,
             'violation_count' => $newCount,
-            'message'         => 'Pelanggaran integritas berhasil dicatat.',
+            'remaining'       => $remaining,
+            'message'         => "Peringatan {$newCount}/{$maxViolations}: Anda terdeteksi keluar dari halaman ujian. Sisa kesempatan: {$remaining} kali sebelum ujian dikunci otomatis.",
         ]);
     }
 

@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'prevent-back-history' => PreventBackHistory::class,
             'PreventBackHistory' => PreventBackHistory::class,
+            'exam.ownership' => \App\Http\Middleware\EnsureExamAttemptOwnership::class,
         ]);
 
         $middleware->redirectTo(
