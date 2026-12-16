@@ -203,11 +203,11 @@
             <div class="text-center space-y-16">
                 <div>
                     <p class="text-slate-600">Mengetahui,</p>
-                    <p class="font-extrabold uppercase text-slate-800">Kepala Madrasah / Pesantren MIC</p>
+                    <p class="font-extrabold uppercase text-slate-800">{{ \App\Models\InstitutionSetting::getPimpinan()['jabatan'] }}</p>
                 </div>
                 <div>
-                    <p class="font-extrabold underline underline-offset-4 text-slate-900">Dr. H. Ahmad Fauzan, M.Pd.I</p>
-                    <p class="text-[11px] text-slate-500">NIP. 19820415 200501 1 004</p>
+                    <p class="font-extrabold underline underline-offset-4 text-slate-900">{{ \App\Models\InstitutionSetting::getPimpinan()['nama'] }}{{ \App\Models\InstitutionSetting::getPimpinan()['gelar'] ? ', ' . \App\Models\InstitutionSetting::getPimpinan()['gelar'] : '' }}</p>
+                    <p class="text-[11px] text-slate-500">NIP/NIY. {{ \App\Models\InstitutionSetting::getPimpinan()['nip_niy'] }}</p>
                 </div>
             </div>
 

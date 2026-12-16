@@ -540,4 +540,39 @@ class AdminUserController extends Controller
 
         return $candidate;
     }
+
+    public function cardsPdf()
+    {
+        $users = User::where('role', 'siswa')->orderBy('kelas')->orderBy('name')->get();
+        $html = view('admin.users.cards', compact('users'))->render();
+        $options = new \Dompdf\Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('defaultFont', 'DejaVu Sans');
+        $dompdf = new \Dompdf\Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+        return $dompdf->stream('kartu-peserta-ujian.pdf', ['Attachment' => false]);
+    }
+
+    public function promoteForm()
+    {
+        return view('admin.users.promote');
+    }
+
+    public function doPromote(Request $request)
+    {
+        $request->validate([
+            'from_jenjang' => 'required',
+            'from_kelas'   => 'required',
+            'to_kelas'     => 'required',
+        ]);
+
+        $query = User::where('role', 'siswa')->where('jenjang', $request->from_jenjang)->where('kelas', $request->from_kelas);
+        $count = $query->count();
+
+        $query->update(['kelas' => $request->to_kelas]);
+
+        return redirect()->route('admin.users.promote')->with('success', "Berhasil menaikkan {$count} siswa dari kelas {$request->from_kelas} ke {$request->to_kelas}.");
+    }
 }

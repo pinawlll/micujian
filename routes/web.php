@@ -13,6 +13,9 @@ use App\Http\Controllers\StudentExamController;
 use App\Http\Controllers\TeacherDashboardController;
 use App\Http\Controllers\TeacherExamController;
 use App\Http\Controllers\TeacherStudentController;
+use App\Http\Controllers\AdminUserImportController;
+use App\Http\Controllers\AdminAnnouncementController;
+use App\Http\Controllers\AdminInstitutionSettingController;
 use App\Http\Middleware\RoleMiddleware;
 use App\Models\Exam;
 use Illuminate\Support\Facades\Auth;
@@ -155,6 +158,26 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
         Route::get('/admin/users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->name('admin.users.reset-password-form');
         Route::post('/admin/users/{user}/reset-password', [AdminUserController::class, 'doResetPassword'])->name('admin.users.reset-password');
+    });
+
+    // 5. Route Fitur Pengaturan Instansi & Tambahan Admin
+    Route::middleware(RoleMiddleware::class . ':admin')->group(function () {
+        Route::get('/admin/settings', [AdminInstitutionSettingController::class, 'index'])->name('admin.settings');
+        Route::put('/admin/settings', [AdminInstitutionSettingController::class, 'update'])->name('admin.settings.update');
+
+        Route::get('/admin/users/import', [AdminUserImportController::class, 'show'])->name('admin.users.import');
+        Route::post('/admin/users/import', [AdminUserImportController::class, 'import'])->name('admin.users.import.execute');
+        Route::get('/admin/users/import/template/download', [AdminUserImportController::class, 'downloadTemplate'])->name('admin.users.import.template');
+
+        Route::get('/admin/users/cards/pdf', [AdminUserController::class, 'cardsPdf'])->name('admin.users.cards.pdf');
+
+        Route::get('/admin/users/promote', [AdminUserController::class, 'promoteForm'])->name('admin.users.promote');
+        Route::post('/admin/users/promote', [AdminUserController::class, 'doPromote'])->name('admin.users.promote.execute');
+
+        Route::get('/admin/announcements', [AdminAnnouncementController::class, 'index'])->name('admin.announcements');
+        Route::post('/admin/announcements', [AdminAnnouncementController::class, 'store'])->name('admin.announcements.store');
+        Route::put('/admin/announcements/{id}', [AdminAnnouncementController::class, 'update'])->name('admin.announcements.update');
+        Route::delete('/admin/announcements/{id}', [AdminAnnouncementController::class, 'destroy'])->name('admin.announcements.destroy');
     });
 });
 
