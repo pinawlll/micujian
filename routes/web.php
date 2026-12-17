@@ -86,6 +86,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     Route::middleware(RoleMiddleware::class . ':guru')->group(function () {
         Route::get('/dashboard/guru', [TeacherDashboardController::class, 'index'])->name('dashboard.guru');
 
+        Route::get('/exams/panduan-membuat-soal', fn () => view('exams.teacher.guide'))->name('exams.guide');
         Route::get('/exams/create', [ExamController::class, 'create'])->name('exams.create');
         Route::post('/exams', [ExamController::class, 'store'])->name('exams.store');
         Route::get('/exams/{exam}/edit', [ExamController::class, 'edit'])->name('exams.edit');
@@ -176,6 +177,15 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         Route::get('/admin/users/import', [AdminUserImportController::class, 'show'])->name('admin.users.import');
         Route::post('/admin/users/import', [AdminUserImportController::class, 'import'])->name('admin.users.import.execute');
         Route::get('/admin/users/import/template/download', [AdminUserImportController::class, 'downloadTemplate'])->name('admin.users.import.template');
+
+        Route::prefix('/admin/users/create/import')->name('admin.users.import.students.')->group(function () {
+            Route::post('/preview', [AdminUserImportController::class, 'previewStudents'])->name('preview');
+            Route::post('/confirm', [AdminUserImportController::class, 'confirmStudents'])->name('confirm');
+            Route::post('/cancel', [AdminUserImportController::class, 'cancelPreview'])->name('cancel');
+            Route::get('/template/{format}', [AdminUserImportController::class, 'downloadStudentTemplate'])
+                ->whereIn('format', ['xlsx', 'docx', 'pdf'])
+                ->name('template');
+        });
 
         Route::get('/admin/users/cards', [AdminUserController::class, 'cardsPreview'])->name('admin.users.cards.preview');
         Route::get('/admin/users/cards/pdf', [AdminUserController::class, 'cardsPdf'])->name('admin.users.cards.pdf');

@@ -143,7 +143,9 @@ class AdminUserController extends Controller
 
     public function create()
     {
-        return view('admin.users.create');
+        $importPreview = session('student_import_preview');
+
+        return view('admin.users.create', compact('importPreview'));
     }
 
     public function store(Request $request)
@@ -344,7 +346,7 @@ class AdminUserController extends Controller
             ->with('success', "Password akun {$user->name} berhasil direset.");
     }
 
-    public function destroy(User $user)
+    public function destroy(Request $request, User $user)
     {
         if ($user->role === 'admin' || (int) $user->id === (int) Auth::id()) {
             return redirect()->route('admin.users.index')
@@ -363,7 +365,25 @@ class AdminUserController extends Controller
         $deletedRole = $user->role;
         $user->delete();
 
-        return redirect()->route($this->routeNameForRole($deletedRole))
+        $redirectParams = [];
+        if ($deletedRole === 'siswa') {
+            $redirectParams = array_filter([
+                'jenjang' => match (strtoupper(trim((string) $request->query('jenjang', '')))) {
+                    'MTS' => 'MTs',
+                    'MA'  => 'MA',
+                    default => null,
+                },
+                'kelas' => trim((string) $request->query('kelas', '')),
+            ], fn ($value) => $value !== null && $value !== '');
+        }
+
+        if (!isset($redirectParams['jenjang'])) {
+            unset($redirectParams['kelas']);
+        } elseif (!in_array($redirectParams['kelas'] ?? null, Exam::getClassesByJenjang($redirectParams['jenjang']), true)) {
+            unset($redirectParams['kelas']);
+        }
+
+        return redirect()->route($this->routeNameForRole($deletedRole), $redirectParams)
             ->with('success', "Akun {$deletedName} berhasil dihapus.");
     }
 
@@ -552,11 +572,13 @@ class AdminUserController extends Controller
 
     private function buildSiswaLulusExportSections($siswas, ?string $lulusJenjang)
     {
-        $targetJenjangs = $lulusJenjang ? [$lulusJenjang] : ['MTs', 'MA'];
+        $targetJenjangs = $lulusJenjang ? [$lulusJenjang] : ['MA', 'MTs'];
         $sections = collect();
 
         foreach ($targetJenjangs as $jenjangName) {
-            $matched = $siswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === strtoupper($jenjangName))->values();
+            $matched = $this->sortStudentsByClassAndName(
+                $siswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === strtoupper($jenjangName))
+            );
             $sections->push([
                 'jenjang'  => $jenjangName,
                 'kelas'    => 'Lulus',
@@ -573,14 +595,13 @@ class AdminUserController extends Controller
         $styles = $this->excelStyles();
         $headers = [
             'A' => 'No',
-            'B' => 'No. Peserta',
-            'C' => 'Nama Lengkap',
-            'D' => 'NIS',
-            'E' => 'Jenjang',
-            'F' => 'Tahun Lulus',
-            'G' => 'Status',
-            'H' => 'Password',
-            'I' => 'Email',
+            'B' => 'Nama Lengkap',
+            'C' => 'NIS',
+            'D' => 'Jenjang',
+            'E' => 'Tahun Lulus',
+            'F' => 'Status',
+            'G' => 'Password',
+            'H' => 'Email',
         ];
 
         foreach ($lulusSections->values() as $idx => $section) {
@@ -589,12 +610,12 @@ class AdminUserController extends Controller
             $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
             $sheet->setTitle(mb_substr($section['label'], 0, 31));
 
-            $this->applyExcelHeaderBlock($sheet, 'I', 'REKAPITULASI SISWA LULUS (' . strtoupper($section['label']) . ')');
+            $this->applyExcelHeaderBlock($sheet, 'H', 'REKAPITULASI SISWA LULUS (' . strtoupper($section['label']) . ')');
 
             foreach ($headers as $col => $title) {
                 $sheet->setCellValue($col . '5', $title);
             }
-            $sheet->getStyle('A5:I5')->applyFromArray($styles['header']);
+            $sheet->getStyle('A5:H5')->applyFromArray($styles['header']);
             $sheet->getRowDimension(5)->setRowHeight(24);
 
             $row = 6;
@@ -602,9 +623,9 @@ class AdminUserController extends Controller
             $students = $section['students'];
 
             if ($students->isEmpty()) {
-                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->mergeCells("A{$row}:H{$row}");
                 $sheet->setCellValue("A{$row}", 'Belum ada siswa lulus pada kategori ini.');
-                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
+                $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['data']);
                 $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->getStyle("A{$row}")->getFont()->setItalic(true);
                 $row++;
@@ -612,32 +633,30 @@ class AdminUserController extends Controller
                 foreach ($students as $siswa) {
                     $tahunLulus = $siswa->graduation_year ?: ($siswa->updated_at ? $siswa->updated_at->format('Y') : '-');
                     $sheet->setCellValue("A{$row}", $no++);
-                    $sheet->setCellValueExplicit("B{$row}", (string) ($siswa->participant_number ?? '-'), DataType::TYPE_STRING);
-                    $sheet->setCellValue("C{$row}", $siswa->name);
-                    $sheet->setCellValueExplicit("D{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
-                    $sheet->setCellValue("E{$row}", $siswa->jenjang ?? '-');
-                    $sheet->setCellValue("F{$row}", (string) $tahunLulus);
-                    $sheet->setCellValue("G{$row}", 'Lulus');
-                    $sheet->setCellValueExplicit("H{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
-                    $sheet->setCellValue("I{$row}", $siswa->email);
+                    $sheet->setCellValue("B{$row}", $siswa->name);
+                    $sheet->setCellValueExplicit("C{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("D{$row}", $siswa->jenjang ?? '-');
+                    $sheet->setCellValue("E{$row}", (string) $tahunLulus);
+                    $sheet->setCellValue("F{$row}", 'Lulus');
+                    $sheet->setCellValueExplicit("G{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("H{$row}", $siswa->email);
 
-                    $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
-                    $sheet->getStyle("A{$row}:B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("B{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
-                    $sheet->getStyle("E{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("H{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['data']);
+                    $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("D{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("G{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
                     $row++;
                 }
             }
 
-            $sheet->mergeCells("A{$row}:G{$row}");
+            $sheet->mergeCells("A{$row}:F{$row}");
             $sheet->setCellValue("A{$row}", "Total {$section['label']}");
-            $sheet->mergeCells("H{$row}:I{$row}");
-            $sheet->setCellValue("H{$row}", $students->count() . ' Siswa');
-            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['summary']);
-            $sheet->getStyle("H{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->mergeCells("G{$row}:H{$row}");
+            $sheet->setCellValue("G{$row}", $students->count() . ' Siswa');
+            $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['summary']);
+            $sheet->getStyle("G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            foreach (range('A', 'I') as $col) {
+            foreach (range('A', 'H') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
         }
@@ -648,11 +667,11 @@ class AdminUserController extends Controller
     private function buildSiswaExportSections($siswas, ?string $selectedJenjang, ?string $selectedKelas)
     {
         $jenjangStructure = [
-            'MTs' => Exam::CLASSES_MTS,
-            'MA'  => Exam::CLASSES_MA,
+            'MA'  => array_reverse(Exam::CLASSES_MA),
+            'MTs' => array_reverse(Exam::CLASSES_MTS),
         ];
 
-        $targetJenjangs = $selectedJenjang ? [$selectedJenjang] : ['MTs', 'MA'];
+        $targetJenjangs = $selectedJenjang ? [$selectedJenjang] : ['MA', 'MTs'];
         $sections = collect();
 
         foreach ($targetJenjangs as $jenjangName) {
@@ -662,10 +681,12 @@ class AdminUserController extends Controller
             }
 
             foreach ($classes as $kelasName) {
-                $matched = $siswas->filter(function ($u) use ($jenjangName, $kelasName) {
-                    return strtoupper(trim((string) $u->jenjang)) === strtoupper($jenjangName)
-                        && trim((string) $u->kelas) === $kelasName;
-                })->values();
+                $matched = $this->sortStudentsByClassAndName(
+                    $siswas->filter(function ($u) use ($jenjangName, $kelasName) {
+                        return strtoupper(trim((string) $u->jenjang)) === strtoupper($jenjangName)
+                            && trim((string) $u->kelas) === $kelasName;
+                    })
+                );
 
                 $sections->push([
                     'jenjang'  => $jenjangName,
@@ -684,14 +705,13 @@ class AdminUserController extends Controller
         $styles = $this->excelStyles();
         $headers = [
             'A' => 'No',
-            'B' => 'No. Peserta',
-            'C' => 'Nama Lengkap',
-            'D' => 'NIS',
-            'E' => 'Jenjang',
-            'F' => 'Kelas',
-            'G' => 'Role',
-            'H' => 'Password',
-            'I' => 'Email',
+            'B' => 'Nama Lengkap',
+            'C' => 'NIS',
+            'D' => 'Jenjang',
+            'E' => 'Kelas',
+            'F' => 'Role',
+            'G' => 'Password',
+            'H' => 'Email',
         ];
 
         foreach ($siswaSections->values() as $idx => $section) {
@@ -700,12 +720,12 @@ class AdminUserController extends Controller
             $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
             $sheet->setTitle(mb_substr($section['label'], 0, 31));
 
-            $this->applyExcelHeaderBlock($sheet, 'I', 'REKAPITULASI AKUN SISWA (' . strtoupper($section['label']) . ')');
+            $this->applyExcelHeaderBlock($sheet, 'H', 'REKAPITULASI AKUN SISWA (' . strtoupper($section['label']) . ')');
 
             foreach ($headers as $col => $title) {
                 $sheet->setCellValue($col . '5', $title);
             }
-            $sheet->getStyle('A5:I5')->applyFromArray($styles['header']);
+            $sheet->getStyle('A5:H5')->applyFromArray($styles['header']);
             $sheet->getRowDimension(5)->setRowHeight(24);
 
             $row = 6;
@@ -713,41 +733,39 @@ class AdminUserController extends Controller
             $students = $section['students'];
 
             if ($students->isEmpty()) {
-                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->mergeCells("A{$row}:H{$row}");
                 $sheet->setCellValue("A{$row}", 'Belum ada siswa pada kelas ini.');
-                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
+                $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['data']);
                 $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->getStyle("A{$row}")->getFont()->setItalic(true);
                 $row++;
             } else {
                 foreach ($students as $siswa) {
                     $sheet->setCellValue("A{$row}", $no++);
-                    $sheet->setCellValueExplicit("B{$row}", (string) ($siswa->participant_number ?? '-'), DataType::TYPE_STRING);
-                    $sheet->setCellValue("C{$row}", $siswa->name);
-                    $sheet->setCellValueExplicit("D{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
-                    $sheet->setCellValue("E{$row}", $siswa->jenjang ?? '-');
-                    $sheet->setCellValue("F{$row}", $siswa->kelas ?? '-');
-                    $sheet->setCellValue("G{$row}", 'siswa');
-                    $sheet->setCellValueExplicit("H{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
-                    $sheet->setCellValue("I{$row}", $siswa->email);
+                    $sheet->setCellValue("B{$row}", $siswa->name);
+                    $sheet->setCellValueExplicit("C{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("D{$row}", $siswa->jenjang ?? '-');
+                    $sheet->setCellValue("E{$row}", $siswa->kelas ?? '-');
+                    $sheet->setCellValue("F{$row}", 'siswa');
+                    $sheet->setCellValueExplicit("G{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("H{$row}", $siswa->email);
 
-                    $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
-                    $sheet->getStyle("A{$row}:B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("B{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
-                    $sheet->getStyle("E{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("H{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['data']);
+                    $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("D{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("G{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
                     $row++;
                 }
             }
 
-            $sheet->mergeCells("A{$row}:G{$row}");
+            $sheet->mergeCells("A{$row}:F{$row}");
             $sheet->setCellValue("A{$row}", "Total Akun {$section['label']}");
-            $sheet->mergeCells("H{$row}:I{$row}");
-            $sheet->setCellValue("H{$row}", $students->count() . ' Akun Siswa');
-            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['summary']);
-            $sheet->getStyle("H{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->mergeCells("G{$row}:H{$row}");
+            $sheet->setCellValue("G{$row}", $students->count() . ' Akun Siswa');
+            $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['summary']);
+            $sheet->getStyle("G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            foreach (range('A', 'I') as $col) {
+            foreach (range('A', 'H') as $col) {
                 $sheet->getColumnDimension($col)->setAutoSize(true);
             }
         }
@@ -757,7 +775,7 @@ class AdminUserController extends Controller
 
     private function groupSiswaByJenjangAndClass($siswas)
     {
-        $jenjangOrder = ['MTs' => 1, 'MA' => 2];
+        $jenjangOrder = ['MA' => 1, 'MTs' => 2];
 
         return $siswas
             ->groupBy(fn ($u) => $u->jenjang ?: 'Belum Ditentukan')
@@ -769,6 +787,7 @@ class AdminUserController extends Controller
             ->map(function ($items) {
                 return $this->sortGroupedByStandardClass(
                     $items->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
+                        ->map(fn ($group) => $this->sortStudentsByClassAndName($group))
                 );
             });
     }
@@ -1078,7 +1097,6 @@ class AdminUserController extends Controller
                 $sub->where('name', 'like', "%{$search}%")
                     ->orWhere('nip', 'like', "%{$search}%")
                     ->orWhere('nis', 'like', "%{$search}%")
-                    ->orWhere('participant_number', 'like', "%{$search}%")
                     ->orWhere('username', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
@@ -1087,16 +1105,50 @@ class AdminUserController extends Controller
 
     private function sortGroupedByStandardClass($grouped)
     {
-        $order = array_flip(Exam::getAllClasses());
-
-        return $grouped->sortKeysUsing(function ($a, $b) use ($order) {
-            $rankA = $order[$a] ?? 999;
-            $rankB = $order[$b] ?? 999;
+        return $grouped->sortKeysUsing(function ($a, $b) {
+            $rankA = $this->classRank((string) $a);
+            $rankB = $this->classRank((string) $b);
             if ($rankA !== $rankB) {
                 return $rankA <=> $rankB;
             }
             return strnatcasecmp((string) $a, (string) $b);
         });
+    }
+
+    private function classRank(?string $kelas): int
+    {
+        $normalized = Exam::normalizeClassName($kelas);
+        $order = array_flip(array_reverse(Exam::getAllClasses()));
+
+        if ($normalized !== null && isset($order[$normalized])) {
+            return $order[$normalized] + 1;
+        }
+
+        if (strcasecmp(trim((string) $kelas), 'Lulus') === 0) {
+            return count(Exam::getAllClasses()) + 1;
+        }
+
+        return count(Exam::getAllClasses()) + 2;
+    }
+
+    private function sortStudentsByClassAndName($students)
+    {
+        return $students->sort(function (User $a, User $b): int {
+            $rankComparison = $this->classRank($a->kelas) <=> $this->classRank($b->kelas);
+            if ($rankComparison !== 0) {
+                return $rankComparison;
+            }
+
+            $nameComparison = strcmp(
+                mb_strtolower(trim((string) $a->name), 'UTF-8'),
+                mb_strtolower(trim((string) $b->name), 'UTF-8')
+            );
+            if ($nameComparison !== 0) {
+                return $nameComparison;
+            }
+
+            return ((int) $a->id) <=> ((int) $b->id);
+        })->values();
     }
 
     private function generateUniqueUsername(string $baseSource, ?int $ignoreUserId = null): string
@@ -1140,11 +1192,9 @@ class AdminUserController extends Controller
 
     public function cardsPreview()
     {
-        $users = User::where('role', 'siswa')
-            ->orderBy('jenjang')
-            ->orderBy('kelas')
-            ->orderBy('name')
-            ->get();
+        $users = $this->sortStudentsByClassAndName(
+            User::where('role', 'siswa')->get()
+        );
 
         $pimpinan = \App\Models\InstitutionSetting::getPimpinan();
 
@@ -1153,11 +1203,9 @@ class AdminUserController extends Controller
 
     public function cardsPdf(Request $request)
     {
-        $users = User::where('role', 'siswa')
-            ->orderBy('jenjang')
-            ->orderBy('kelas')
-            ->orderBy('name')
-            ->get();
+        $users = $this->sortStudentsByClassAndName(
+            User::where('role', 'siswa')->get()
+        );
 
         $html = view('admin.users.cards', compact('users'))->render();
         $options = new Options();

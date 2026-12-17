@@ -33,7 +33,7 @@ class QuestionParserService
 
         // 3. Tambahkan newline sebelum penanda nomor soal baru jika menempel ke teks sebelumnya
         // Contoh: "Jawaban: B2. [ESSAY]..." -> "Jawaban: B\n2. [ESSAY]..."
-        $text = preg_replace('/(?<=[^\s\n\r])(?=[0-9]+\.\s*)/u', "\n", $text);
+        $text = preg_replace('/(?<=[^\s\n\r0-9])(?=[0-9]+\.\s*)/u', "\n", $text);
 
         // 4. Tambahkan newline sebelum penanda Opsi (A. B. C. D. E.) jika menempel ke teks sebelumnya
         $text = preg_replace('/(?<=[^\s\n\r])(?=[A-E]\.\s*)/u', "\n", $text);
@@ -64,7 +64,7 @@ class QuestionParserService
         }
 
         // Pisahkan teks menjadi blok per nomor soal
-        $questionStartPattern = '(?:(?:Soal\s*)?\b[0-9]+[\.\)\:\-]|\bPertanyaan\s*[0-9]*[\.\:\-])';
+        $questionStartPattern = '(?:\[\s*(?:ESSAY(?:[\s_]*MAKNA)?|URAIAN|ESAI|PG|PILIHAN\s*GANDA|MCQ)\s*\]\s*)?(?:(?:Soal\s*)?\b[0-9]+[\.\)\:\-]|\bPertanyaan\s*[0-9]*[\.\:\-])';
         $blocks = preg_split('/(?:\n\s*|^)(?=' . $questionStartPattern . ')/i', $text);
 
         $hasNumberedBlocks = false;
@@ -172,7 +172,7 @@ class QuestionParserService
             if ($type === 'multiple_choice') {
                 $cleaned = preg_replace('/(?:^|\n)\s*[A-Ea-e][\.\)]\s*[^\n\r]+/i', '', $cleaned);
             }
-            $cleaned = preg_replace('/^\s*(?:(?:Soal\s*)?\b[0-9]+[\.\)\:\-]\s*)/i', '', trim($cleaned));
+            $cleaned = preg_replace('/^\s*(?:\[\s*(?:ESSAY(?:[\s_]*MAKNA)?|URAIAN|ESAI|PG|PILIHAN\s*GANDA|MCQ)\s*\]\s*)?(?:(?:Soal\s*)?\b[0-9]+[\.\)\:\-]\s*)/i', '', trim($cleaned));
             $cleaned = preg_replace('/\[\s*(?:ESSAY(?:[\s_]*MAKNA)?|URAIAN|ESAI|PG|PILIHAN\s*GANDA|MCQ)\s*\]\s*/i', '', trim($cleaned));
             $questionText = trim($cleaned);
 
@@ -398,6 +398,10 @@ class QuestionParserService
                     $data['option_b'] = $opts['B'] ?? '';
                     $data['option_c'] = $opts['C'] ?? '';
                     $data['option_d'] = $opts['D'] ?? '';
+                }
+                if (Schema::hasColumn('questions', 'option_e')) {
+                    $optionE = $opts['E'] ?? null;
+                    $data['option_e'] = ($optionE !== null && trim((string) $optionE) !== '') ? $optionE : null;
                 }
             } else {
                 $rubric = $qData['essay_rubric'] ?? '';

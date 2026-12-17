@@ -133,7 +133,7 @@
                         <input type="text"
                                name="search"
                                class="w-full rounded-xl border border-pesantren-primary/30 bg-white pl-10 pr-4 py-2.5 text-sm text-pesantren-charcoal focus:outline-none focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary transition"
-                               placeholder="Cari NIS / NIP / No. Peserta / Nama / Email...">
+                               placeholder="Cari NIS / NIP / Nama / Email...">
                     </div>
                     <button type="submit"
                             class="inline-flex items-center justify-center gap-2 bg-pesantren-primary text-white text-xs sm:text-sm font-bold rounded-xl px-5 py-2.5 hover:bg-pesantren-primary/90 transition shrink-0 shadow-xs">

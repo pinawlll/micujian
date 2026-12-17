@@ -254,7 +254,7 @@
                         Acak Opsi Jawaban
                     </span>
                     <span class="text-[11px] text-slate-500 font-medium leading-relaxed block mt-0.5">
-                        Urutan pilihan A-D diacak otomatis secara unik per pengerjaan siswa.
+                        Urutan pilihan A-E diacak otomatis secara unik per pengerjaan siswa.
                     </span>
                 </div>
             </label>

@@ -1,5 +1,4 @@
 @php
-    $noPeserta = $cardNoPeserta ?? ($u->participant_number ?: ('MIC-' . str_pad((string) ($u->id ?? 0), 4, '0', STR_PAD_LEFT)));
     $studentPhoto = $u ? ($u->avatar ?: $u->profile_photo) : null;
     $cardName = $cardName ?? ($u->name ?? '-');
     $cardNis = $cardNis ?? ($u->nis ?? '-');
@@ -10,7 +9,7 @@
 
 <div class="bg-pesantren-ivory rounded-2xl border-2 border-pesantren-primary shadow-sm overflow-hidden flex flex-col justify-between">
     <!-- Card Header -->
-    <div class="bg-pesantren-primary border-b-4 border-pesantren-gold px-4 py-3 flex items-center justify-between gap-3">
+    <div class="bg-pesantren-primary border-b-4 border-pesantren-gold px-4 py-3 flex items-center gap-3">
         <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-lg bg-pesantren-ivory border border-pesantren-gold p-1 flex items-center justify-center shrink-0">
                 <img src="{{ asset('images/logo.png') }}" alt="Logo MIC" class="w-full h-full object-contain">
@@ -20,9 +19,6 @@
                 <p class="text-[11px] text-pesantren-sage truncate">{{ $pimpinan['instansi'] ?? 'Pondok Pesantren MIC Samarinda' }}</p>
             </div>
         </div>
-        <span class="px-2.5 py-1 rounded bg-pesantren-gold text-pesantren-charcoal text-xs font-extrabold shrink-0">
-            {{ $noPeserta }}
-        </span>
     </div>
 
     <!-- Card Body -->
@@ -53,10 +49,6 @@
 
             <!-- Informasi Peserta -->
             <div class="flex-1 min-w-0 space-y-2">
-                <div class="flex items-center justify-between gap-3 py-1 border-b border-pesantren-sage">
-                    <span class="font-bold text-pesantren-primary text-xs">No. Peserta</span>
-                    <span class="font-semibold text-pesantren-charcoal text-xs">{{ $noPeserta }}</span>
-                </div>
                 <div class="flex items-center justify-between gap-3 py-1 border-b border-pesantren-sage">
                     <span class="font-bold text-pesantren-primary text-xs">Nama Lengkap</span>
                     <span class="font-semibold text-pesantren-charcoal text-xs text-right">{{ $cardName }}</span>

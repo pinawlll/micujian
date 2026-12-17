@@ -131,8 +131,16 @@
 
 @push('scripts')
 <script>
-function unblockAttempt(attemptId) {
-    if (!confirm('Buka kunci ujian untuk siswa ini? Setelah dibuka, siswa dapat melanjutkan pengerjaan ujian.')) return;
+async function unblockAttempt(attemptId) {
+    const ok = await window.micDialog.confirm({
+        type: 'warning',
+        title: 'Buka Kunci Ujian Siswa?',
+        message: 'Setelah dibuka, siswa dapat melanjutkan pengerjaan ujian.',
+        confirmText: 'Ya, Buka Kunci',
+        cancelText: 'Batal'
+    });
+    if (!ok) return;
+
     fetch("{{ url('/teacher/attempts') }}/" + attemptId + "/update-status", {
         method: 'POST',
         headers: {
@@ -149,9 +157,9 @@ function unblockAttempt(attemptId) {
         if (d.success) {
             location.reload();
         } else {
-            alert(d.message || 'Gagal membuka kunci.');
+            window.micDialog.alert({ type: 'error', title: 'Gagal Membuka Kunci', message: d.message || 'Gagal membuka kunci.' });
         }
-    }).catch(() => alert('Gagal terhubung ke server.'));
+    }).catch(() => window.micDialog.alert({ type: 'error', title: 'Koneksi Gagal', message: 'Gagal terhubung ke server.' }));
 }
 </script>
 @endpush

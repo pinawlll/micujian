@@ -44,9 +44,6 @@
             <p class="text-xs text-pesantren-sage max-w-md">
                 @if($user->role === 'siswa')
                     Nomor Induk Siswa: {{ $user->nis ?? '-' }}
-                    @if($user->participant_number)
-                        &bull; No. Peserta: <span class="font-mono font-bold text-pesantren-gold">{{ $user->participant_number }}</span>
-                    @endif
                 @elseif($user->role === 'guru')
                     NIP: {{ $user->nip ?? $user->username ?? '-' }}
                 @else
@@ -410,7 +407,11 @@
                         }
                     });
                 } else {
-                    alert('Format file tidak didukung! Harap unggah foto dengan format JPG, JPEG, PNG, atau WEBP.');
+                    window.micDialog.alert({
+                        type: 'error',
+                        title: 'Format File Tidak Didukung',
+                        message: 'Harap unggah foto dengan format JPG, JPEG, PNG, atau WEBP.'
+                    });
                 }
                 return;
             }
@@ -434,7 +435,11 @@
                         }
                     });
                 } else {
-                    alert('Ukuran file foto terlalu besar! Maksimal adalah 5MB.');
+                    window.micDialog.alert({
+                        type: 'warning',
+                        title: 'Ukuran Foto Terlalu Besar',
+                        message: 'Ukuran file foto terlalu besar! Maksimal adalah 5MB.'
+                    });
                 }
                 return;
             }

@@ -336,9 +336,8 @@ class StudentDashboardController extends Controller
     {
         $user = Auth::user();
         $pimpinan = InstitutionSetting::getPimpinan();
-        $noPeserta = $user->participant_number ?: ('MIC-' . str_pad((string) $user->id, 4, '0', STR_PAD_LEFT));
 
-        return view('dashboard.card', compact('user', 'pimpinan', 'noPeserta'));
+        return view('dashboard.card', compact('user', 'pimpinan'));
     }
 
     /**

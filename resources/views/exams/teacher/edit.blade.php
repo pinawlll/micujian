@@ -265,8 +265,30 @@
                 </div>
             </div>
 
-            <!-- Opsi Pilihan Ganda (A, B, C, D) -->
+            @php
+                $createOptionCount = old(
+                    'option_count',
+                    (filled(old('option_e')) || strtoupper((string) old('correct_answer')) === 'E') ? '5' : '4'
+                );
+                $createOptionCount = (string) $createOptionCount === '5' ? '5' : '4';
+            @endphp
+
+            <!-- Opsi Pilihan Ganda (A–D / A–E) -->
             <div id="mcq_section" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                    <label for="option_count" class="block text-xs font-extrabold text-pesantren-charcoal uppercase tracking-wider mb-1">
+                        Jumlah Pilihan Jawaban <span class="text-rose-600">*</span>
+                    </label>
+                    <select name="option_count" id="option_count" onchange="toggleOptionCount(this.value)"
+                            class="w-full md:w-1/3 text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50 font-bold text-pesantren-primary">
+                        <option value="4" {{ $createOptionCount === '4' ? 'selected' : '' }}>4 Pilihan (A–D)</option>
+                        <option value="5" {{ $createOptionCount === '5' ? 'selected' : '' }}>5 Pilihan (A–E)</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1">Pilih 5 pilihan jika soal membutuhkan opsi jawaban E.</p>
+                    @error('option_count')
+                        <p class="text-rose-600 text-xs font-bold mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan A</label>
                     <input type="text" name="option_a" id="option_a" value="{{ old('option_a') }}" placeholder="Jawaban A"
@@ -287,6 +309,15 @@
                     <input type="text" name="option_d" id="option_d" value="{{ old('option_d') }}" placeholder="Jawaban D"
                            class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50">
                 </div>
+                <div id="option_e_wrapper" class="md:col-span-2 {{ $createOptionCount === '5' ? '' : 'hidden' }}">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan E <span class="text-rose-600">*</span></label>
+                    <input type="text" name="option_e" id="option_e" value="{{ old('option_e') }}" placeholder="Jawaban E"
+                           {{ $createOptionCount === '5' ? '' : 'disabled' }}
+                           class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50">
+                    @error('option_e')
+                        <p class="text-rose-600 text-xs font-bold mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
 
             <!-- Kunci Jawaban Pilihan Ganda -->
@@ -300,7 +331,11 @@
                     <option value="B" {{ old('correct_answer') == 'B' ? 'selected' : '' }}>B</option>
                     <option value="C" {{ old('correct_answer') == 'C' ? 'selected' : '' }}>C</option>
                     <option value="D" {{ old('correct_answer') == 'D' ? 'selected' : '' }}>D</option>
+                    <option value="E" id="mcq_correct_option_e" {{ old('correct_answer') == 'E' ? 'selected' : '' }} {{ $createOptionCount === '5' ? '' : 'disabled hidden' }}>E</option>
                 </select>
+                @error('correct_answer')
+                    <p class="text-rose-600 text-xs font-bold mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Input Kunci Jawaban Essay & Kriteria Makna -->
@@ -699,6 +734,16 @@
 
             <!-- Bagian Opsi PG -->
             <div id="edit_mcq_section" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="md:col-span-2">
+                    <label for="edit_option_count" class="block text-xs font-extrabold text-pesantren-charcoal uppercase tracking-wider mb-1">
+                        Jumlah Pilihan Jawaban <span class="text-rose-600">*</span>
+                    </label>
+                    <select name="option_count" id="edit_option_count" onchange="toggleEditOptionCount(this.value)"
+                            class="w-full md:w-1/2 text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50 font-bold text-pesantren-primary">
+                        <option value="4">4 Pilihan (A–D)</option>
+                        <option value="5">5 Pilihan (A–E)</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan A</label>
                     <input type="text" name="option_a" id="edit_option_a" class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50">
@@ -715,9 +760,9 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan D</label>
                     <input type="text" name="option_d" id="edit_option_d" class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50">
                 </div>
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan E (Opsional — untuk soal 5 opsi)</label>
-                    <input type="text" name="option_e" id="edit_option_e" class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50">
+                <div id="edit_option_e_wrapper" class="md:col-span-2 hidden">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Pilihan E <span class="text-rose-600">*</span></label>
+                    <input type="text" name="option_e" id="edit_option_e" disabled class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:border-pesantren-primary outline-none bg-slate-50">
                 </div>
             </div>
 
@@ -732,7 +777,7 @@
                     <option value="B">B</option>
                     <option value="C">C</option>
                     <option value="D">D</option>
-                    <option value="E">E</option>
+                    <option value="E" id="edit_mcq_correct_option_e" disabled hidden>E</option>
                 </select>
             </div>
 
@@ -787,6 +832,32 @@
             mcqSec.classList.remove('hidden');
             mcqAnsSec.classList.remove('hidden');
             essaySec.classList.add('hidden');
+        }
+    }
+
+    function toggleOptionCount(count) {
+        const isFive = String(count) === '5';
+        const wrapper = document.getElementById('option_e_wrapper');
+        const input = document.getElementById('option_e');
+        const optionE = document.getElementById('mcq_correct_option_e');
+        const answerSelect = document.getElementById('mcq_correct_answer');
+
+        if (wrapper) {
+            wrapper.classList.toggle('hidden', !isFive);
+        }
+        if (input) {
+            input.disabled = !isFive;
+            input.required = isFive;
+            if (!isFive) {
+                input.value = '';
+            }
+        }
+        if (optionE) {
+            optionE.hidden = !isFive;
+            optionE.disabled = !isFive;
+        }
+        if (!isFive && answerSelect && answerSelect.value === 'E') {
+            answerSelect.value = '';
         }
     }
 
@@ -876,7 +947,11 @@ Kata Kunci: kata1, kata2, kata3`;
                     confirmButtonColor: '#174D3A'
                 });
             } else {
-                alert('Format gambar harus JPG, JPEG, PNG, atau WEBP.');
+                window.micDialog.alert({
+                    type: 'error',
+                    title: 'Format Gambar Tidak Didukung',
+                    message: 'Format gambar harus JPG, JPEG, PNG, atau WEBP.'
+                });
             }
             return;
         }
@@ -893,7 +968,11 @@ Kata Kunci: kata1, kata2, kata3`;
                     confirmButtonColor: '#174D3A'
                 });
             } else {
-                alert('Ukuran gambar maksimal 3MB.');
+                window.micDialog.alert({
+                    type: 'warning',
+                    title: 'Ukuran Gambar Terlalu Besar',
+                    message: 'Ukuran gambar maksimal 3MB.'
+                });
             }
             return;
         }
@@ -943,8 +1022,13 @@ Kata Kunci: kata1, kata2, kata3`;
         document.getElementById('edit_option_b').value = qData.option_b || '';
         document.getElementById('edit_option_c').value = qData.option_c || '';
         document.getElementById('edit_option_d').value = qData.option_d || '';
-        const editOptE = document.getElementById('edit_option_e');
-        if (editOptE) editOptE.value = qData.option_e || '';
+        const editOptionCountSelect = document.getElementById('edit_option_count');
+        const editOptionE = document.getElementById('edit_option_e');
+        const rawOptionE = (qData.option_e || '').toString().trim();
+        const isFiveOptions = rawOptionE !== '' || String(qData.correct_answer || '').toUpperCase() === 'E';
+
+        if (editOptionE) editOptionE.value = qData.option_e || '';
+        if (editOptionCountSelect) editOptionCountSelect.value = isFiveOptions ? '5' : '4';
 
         if (isEssay) {
             document.getElementById('edit_essay_correct_answer').value = qData.correct_answer || '';
@@ -952,6 +1036,8 @@ Kata Kunci: kata1, kata2, kata3`;
         } else {
             document.getElementById('edit_mcq_correct_answer').value = qData.correct_answer || '';
         }
+
+        toggleEditOptionCount(isFiveOptions ? '5' : '4');
 
         // Reset dan tampilkan gambar saat ini jika ada
         clearQuestionImagePreview('edit_question_image', 'edit_new_image_preview_container', 'edit_new_image_preview');
@@ -995,6 +1081,32 @@ Kata Kunci: kata1, kata2, kata3`;
         }
     }
 
+    function toggleEditOptionCount(count) {
+        const isFive = String(count) === '5';
+        const wrapper = document.getElementById('edit_option_e_wrapper');
+        const input = document.getElementById('edit_option_e');
+        const optionE = document.getElementById('edit_mcq_correct_option_e');
+        const answerSelect = document.getElementById('edit_mcq_correct_answer');
+
+        if (wrapper) {
+            wrapper.classList.toggle('hidden', !isFive);
+        }
+        if (input) {
+            input.disabled = !isFive;
+            input.required = isFive;
+            if (!isFive) {
+                input.value = '';
+            }
+        }
+        if (optionE) {
+            optionE.hidden = !isFive;
+            optionE.disabled = !isFive;
+        }
+        if (!isFive && answerSelect && answerSelect.value === 'E') {
+            answerSelect.value = '';
+        }
+    }
+
     function prepareEditAnswerSubmit() {
         const type = document.getElementById('edit_type').value;
         const hiddenCorrect = document.getElementById('edit_correct_answer');
@@ -1008,6 +1120,11 @@ Kata Kunci: kata1, kata2, kata3`;
 
     // 4. Loading indicator saat submit import
     document.addEventListener('DOMContentLoaded', function() {
+        const createOptionCount = document.getElementById('option_count');
+        if (createOptionCount) {
+            toggleOptionCount(createOptionCount.value);
+        }
+
         const importForm = document.getElementById('importForm');
         if (importForm) {
             importForm.addEventListener('submit', function() {

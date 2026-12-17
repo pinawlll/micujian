@@ -758,8 +758,13 @@
                     });
                     setTimeout(() => { examForm.submit(); }, 2300);
                 } else {
-                    alert('Waktu ujian telah habis! Jawaban Anda akan otomatis dikumpulkan ke server.');
-                    examForm.submit();
+                    window.micDialog.alert({
+                        type: 'warning',
+                        title: 'Waktu Ujian Habis',
+                        message: 'Waktu ujian telah habis! Jawaban Anda akan otomatis dikumpulkan ke server.'
+                    }).then(() => {
+                        examForm.submit();
+                    });
                 }
             }
         }
@@ -883,14 +888,21 @@
                 }
             });
         } else {
-            // Fallback jika SweetAlert2 gagal memuat
             let msg = "Apakah Anda yakin ingin menyelesaikan ujian ini?";
             if (stats.unanswered > 0) {
                 msg = `Perhatian: Masih ada ${stats.unanswered} soal yang belum Anda jawab!\n\nApakah Anda tetap ingin menyelesaikan ujian ini?`;
             }
-            if (confirm(msg)) {
-                document.getElementById('exam-form').submit();
-            }
+            window.micDialog.confirm({
+                type: stats.unanswered > 0 ? 'warning' : 'confirm',
+                title: 'Konfirmasi Selesai Ujian',
+                message: msg,
+                confirmText: 'Ya, Kumpulkan Jawaban',
+                cancelText: 'Batal'
+            }).then((ok) => {
+                if (ok) {
+                    document.getElementById('exam-form').submit();
+                }
+            });
         }
     }
 </script>

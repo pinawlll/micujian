@@ -127,8 +127,9 @@ TEXT;
         $this->assertNotNull($q2);
         $this->assertEquals('multiple_choice', $q2->type);
         $this->assertEquals('E', $q2->correct_answer);
-        $this->assertCount(5, $q2->options);
+        $this->assertEquals(5, count($q2->options));
         $this->assertEquals('Nusantara', $q2->options['E'] ?? null);
+        $this->assertEquals('Nusantara', $q2->option_e);
 
         $q3 = Question::where('exam_id', $this->exam->id)->where('order', 3)->first();
         $this->assertNotNull($q3);
@@ -233,6 +234,63 @@ TEXT;
         $this->assertEquals('Teks pertanyaan telah diedit oleh guru?', $question->question ?? $question->question_text);
         $this->assertEquals('A', $question->correct_answer);
         $this->assertEquals('Pilihan A Baru', $question->options['A'] ?? $question->option_a);
+    }
+
+    /**
+     * Test Parser menjaga nomor soal multi-digit dan tag [ESSAY] yang menempel pada nomor soal
+     */
+    public function test_import_keeps_multi_digit_question_numbers_and_essay_tag_bound_to_its_question(): void
+    {
+        $rawText = <<<TEXT
+9. Arti kata أنا adalah ....
+A. Saya
+B. Kamu laki-laki
+C. Kamu perempuan
+D. Dia laki-laki
+E. Dia perempuan
+Jawaban: A
+
+10. Salah satu adab ketika membaca Al-Qur'an adalah ....
+A. Membacanya sambil bercanda
+B. Membaca dengan tergesa-gesa tanpa memperhatikan tajwid
+C. Berwudu dan membaca dengan tartil
+D. Meletakkan mushaf sembarangan
+E. Mengganggu orang lain
+Jawaban: C
+
+[ESSAY] 21. Terjemahkan potongan ayat berikut ke dalam bahasa Indonesia!
+Kunci: Sesungguhnya orang yang paling mulia di sisi Allah ialah orang yang paling bertakwa.
+Kata Kunci: orang paling mulia, di sisi Allah, paling bertakwa
+TEXT;
+
+        $response = $this->actingAs($this->guru)->post(route('questions.import', $this->exam->id), [
+            'import_method' => 'text',
+            'text_content'  => $rawText,
+        ]);
+
+        $response->assertRedirect(route('exams.edit', $this->exam->id));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseCount('questions', 3);
+
+        $questions = Question::where('exam_id', $this->exam->id)->orderBy('order')->get();
+
+        $this->assertEquals('multiple_choice', $questions[0]->type);
+        $this->assertEquals('A', $questions[0]->correct_answer);
+        $this->assertCount(5, $questions[0]->options);
+
+        $this->assertEquals('multiple_choice', $questions[1]->type);
+        $this->assertEquals('C', $questions[1]->correct_answer);
+        $this->assertCount(5, $questions[1]->options);
+        $this->assertEquals('Berwudu dan membaca dengan tartil', $questions[1]->options['C'] ?? null);
+        $this->assertStringContainsString('adab ketika membaca', $questions[1]->question);
+
+        $this->assertEquals('essay', $questions[2]->type);
+        $this->assertStringContainsString('Terjemahkan potongan ayat', $questions[2]->question);
+        $this->assertStringNotContainsString('[ESSAY]', $questions[2]->question);
+        $this->assertStringNotContainsString('21.', $questions[2]->question);
+        $this->assertStringContainsString('paling bertakwa', $questions[2]->correct_answer);
+        $this->assertStringContainsString('paling bertakwa', $questions[2]->essay_rubric);
     }
 
     /**

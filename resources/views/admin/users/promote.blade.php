@@ -292,15 +292,29 @@
     if (executeForm) {
         updateSummaryCounts();
         executeForm.addEventListener('submit', function (e) {
+            if (executeForm.dataset.micConfirmed === '1') {
+                delete executeForm.dataset.micConfirmed;
+                return;
+            }
+            e.preventDefault();
             const promoteCount = countPromoteEl ? countPromoteEl.textContent : '0';
             const retainCount = countRetainEl ? countRetainEl.textContent : '0';
-            const msg = 'Konfirmasi Kenaikan Kelas:\n'
-                + '- Naik ke {{ $toKelas }}: ' + promoteCount + ' siswa\n'
-                + '- Tidak naik (tetap di {{ $fromKelas }}): ' + retainCount + ' siswa\n\n'
+            const msg = 'Ringkasan Kenaikan Kelas:\n'
+                + '• Naik ke {{ $toKelas }}: ' + promoteCount + ' siswa\n'
+                + '• Tidak naik (tetap di {{ $fromKelas }}): ' + retainCount + ' siswa\n\n'
                 + 'Lanjutkan menyimpan keputusan ini?';
-            if (!window.confirm(msg)) {
-                e.preventDefault();
-            }
+            window.micDialog.confirm({
+                type: 'confirm',
+                title: 'Konfirmasi Kenaikan Kelas',
+                message: msg,
+                confirmText: 'Ya, Simpan Keputusan',
+                cancelText: 'Periksa Kembali'
+            }).then(function (ok) {
+                if (ok) {
+                    executeForm.dataset.micConfirmed = '1';
+                    HTMLFormElement.prototype.submit.call(executeForm);
+                }
+            });
         });
     }
 })();

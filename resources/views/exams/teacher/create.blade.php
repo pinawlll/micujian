@@ -9,10 +9,16 @@
             <h1 class="text-2xl md:text-3xl font-extrabold font-serif tracking-tight">Buat Ujian Baru</h1>
             <p class="text-xs text-pesantren-sage mt-1">Isi formulir di bawah ini untuk membuat sesi ujian baru bagi siswa.</p>
         </div>
-        <a href="{{ route('exams.index') }}" class="px-5 py-2.5 bg-pesantren-gold/20 hover:bg-pesantren-gold/30 text-white font-extrabold rounded-2xl text-xs transition border border-pesantren-gold/40 flex items-center gap-2">
-            <i class="fa-solid fa-arrow-left"></i>
-            <span>Kembali</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2.5 sm:justify-end">
+            <a href="{{ route('exams.index') }}" class="px-5 py-2.5 bg-pesantren-gold/20 hover:bg-pesantren-gold/30 text-white font-extrabold rounded-2xl text-xs transition border border-pesantren-gold/40 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Kembali</span>
+            </a>
+            <a href="{{ route('exams.guide') }}" class="px-5 py-2.5 bg-pesantren-gold hover:bg-pesantren-gold/90 text-pesantren-charcoal font-extrabold rounded-2xl text-xs transition shadow-md flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Panduan Membuat Soal</span>
+            </a>
+        </div>
     </div>
 
     <!-- Form Container -->

@@ -31,7 +31,7 @@
     <!-- ID Card Peserta Milik Siswa -->
     <div class="bg-pesantren-ivory rounded-2xl border-2 border-pesantren-primary shadow-md overflow-hidden">
         <!-- Card Header -->
-        <div class="bg-pesantren-primary border-b-4 border-pesantren-gold px-5 py-4 flex items-center justify-between gap-3">
+        <div class="bg-pesantren-primary border-b-4 border-pesantren-gold px-5 py-4 flex items-center gap-3.5">
             <div class="flex items-center gap-3.5 min-w-0">
                 <div class="w-12 h-12 rounded-xl bg-pesantren-ivory border border-pesantren-gold p-1.5 flex items-center justify-center shrink-0">
                     <img src="{{ asset('images/logo.png') }}" alt="Logo MIC" class="w-full h-full object-contain">
@@ -41,9 +41,6 @@
                     <p class="text-xs text-pesantren-sage truncate mt-0.5">{{ $pimpinan['instansi'] ?? 'Pondok Pesantren MIC Samarinda' }}</p>
                 </div>
             </div>
-            <span class="px-3 py-1.5 rounded-lg bg-pesantren-gold text-pesantren-charcoal text-xs font-extrabold shrink-0">
-                {{ $noPeserta }}
-            </span>
         </div>
 
         @php
@@ -78,10 +75,6 @@
 
                 <!-- Informasi Peserta -->
                 <div class="flex-1 w-full min-w-0 space-y-3">
-                    <div class="flex items-center justify-between gap-4 py-2 border-b border-pesantren-sage">
-                        <span class="font-bold text-pesantren-primary">No. Peserta</span>
-                        <span class="font-bold text-pesantren-charcoal">{{ $noPeserta }}</span>
-                    </div>
                     <div class="flex items-center justify-between gap-4 py-2 border-b border-pesantren-sage">
                         <span class="font-bold text-pesantren-primary">Nama Lengkap</span>
                         <span class="font-semibold text-pesantren-charcoal text-right">{{ $user->name }}</span>

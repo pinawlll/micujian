@@ -23,7 +23,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Contoh Template Kartu Peserta Ujian</h2>
-                    <p class="text-xs text-pesantren-charcoal/80">Ilustrasi tata letak kartu peserta resmi MIC (logo, watermark, foto siswa, nomor peserta, dan data pimpinan).</p>
+                    <p class="text-xs text-pesantren-charcoal/80">Ilustrasi tata letak kartu peserta resmi MIC (logo, watermark, foto siswa, NIS, dan data pimpinan).</p>
                 </div>
             </div>
             <span class="px-3 py-1 rounded-full bg-pesantren-gold/25 text-pesantren-charcoal text-xs font-bold border border-pesantren-gold self-start sm:self-auto">
@@ -35,7 +35,6 @@
             @include('admin.users._card_preview_item', [
                 'u' => null,
                 'pimpinan' => $pimpinan,
-                'cardNoPeserta' => 'MIC-0000',
                 'cardName' => 'Nama Lengkap Peserta',
                 'cardNis' => '20260000',
                 'cardBirthDate' => 'DD-MM-YYYY',

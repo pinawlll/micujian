@@ -80,16 +80,6 @@
             color: #DCE8DF;
             margin: 0.5mm 0 0 0;
         }
-        .peserta-badge {
-            background-color: #C6A45B;
-            color: #27352F;
-            font-size: 7px;
-            font-weight: bold;
-            padding: 1mm 2mm;
-            border-radius: 3px;
-            text-align: center;
-            white-space: nowrap;
-        }
         .card-body {
             position: relative;
             padding: 3mm 3.5mm 2.5mm 3.5mm;
@@ -209,7 +199,6 @@
                 <tr>
                     @foreach ($rowUsers as $u)
                         @php
-                            $noPeserta = $u->participant_number ?: ('MIC-' . str_pad((string) $u->id, 4, '0', STR_PAD_LEFT));
                             $avatarRel = $u->avatar ?: $u->profile_photo;
                             $photoDataUri = null;
                             if ($avatarRel && \Illuminate\Support\Facades\Storage::disk('public')->exists($avatarRel)) {
@@ -239,9 +228,6 @@
                                             <div class="title-main">KARTU PESERTA UJIAN</div>
                                             <div class="title-sub">{{ $pimpinan['instansi'] ?? 'Pondok Pesantren MIC Samarinda' }}</div>
                                         </td>
-                                        <td style="text-align: right; width: 22mm;">
-                                            <span class="peserta-badge">{{ $noPeserta }}</span>
-                                        </td>
                                     </tr>
                                 </table>
 
@@ -265,11 +251,6 @@
                                             </td>
                                             <td style="vertical-align: top;">
                                                 <table class="info-table">
-                                                    <tr>
-                                                        <td class="info-label">No. Peserta</td>
-                                                        <td class="info-sep">:</td>
-                                                        <td class="info-val">{{ $noPeserta }}</td>
-                                                    </tr>
                                                     <tr>
                                                         <td class="info-label">Nama Lengkap</td>
                                                         <td class="info-sep">:</td>

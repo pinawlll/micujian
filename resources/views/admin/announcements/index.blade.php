@@ -88,7 +88,11 @@
                         <span class="text-xs text-pesantren-charcoal/75">{{ $ann->created_at->format('d M Y H:i') }}</span>
                     </div>
                 </div>
-                <form action="{{ route('admin.announcements.destroy', $ann->id) }}" method="POST" onsubmit="return confirm('Hapus pengumuman ini?');">
+                <form action="{{ route('admin.announcements.destroy', $ann->id) }}" method="POST"
+                      data-mic-confirm="Apakah Anda yakin ingin menghapus pengumuman ini?"
+                      data-mic-confirm-title="Hapus Pengumuman"
+                      data-mic-confirm-danger="1"
+                      data-mic-confirm-ok="Ya, Hapus">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pesantren-sage text-pesantren-charcoal hover:bg-pesantren-gold/50 text-xs font-bold transition">

@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Models\Exam;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -47,6 +48,10 @@ class UsersImport
             if (in_array($h, ['username'])) $fieldMap['username'] = $col;
         }
 
+        $pending = [];
+        $seenIdentity = [];
+        $seenEmail = [];
+
         for ($row = $headerRow + 1; $row <= $highestRow; $row++) {
             $get = function ($field) use ($sheet, $fieldMap, $row) {
                 if (!isset($fieldMap[$field])) return null;
@@ -71,19 +76,40 @@ class UsersImport
             $nisNip = $get('nis_nip');
             $passwordPlain = $get('password') ?? '123456';
             $email = $get('email') ?: ($nisNip ? "{$nisNip}@mic.local" : "user{$row}@mic.local");
-            $kelas = $get('kelas');
+            $kelasRaw = $get('kelas');
+            $kelas = ($kelasRaw !== null && $kelasRaw !== '') ? Exam::normalizeClassName($kelasRaw) : null;
             $jenjang = $get('jenjang');
+            $jenjang = ($jenjang !== null && $jenjang !== '') ? trim($jenjang) : null;
 
-            $exists = null;
-            if ($nisNip) {
-                $exists = User::where('nis', $nisNip)->orWhere('nip', $nisNip)->exists();
+            if ($role === 'siswa' && empty($jenjang) && $kelas) {
+                if (in_array($kelas, Exam::CLASSES_MTS, true)) {
+                    $jenjang = 'MTs';
+                } elseif (in_array($kelas, Exam::CLASSES_MA, true)) {
+                    $jenjang = 'MA';
+                }
             }
-            if (!$exists && $email) {
-                $exists = User::where('email', $email)->exists();
-            }
-            if ($exists) {
+
+            $identityKey = $nisNip ? mb_strtolower(trim((string) $nisNip), 'UTF-8') : null;
+            $emailKey = $email ? mb_strtolower(trim((string) $email), 'UTF-8') : null;
+
+            $existsInDb = $nisNip
+                ? User::where('nis', $nisNip)->orWhere('nip', $nisNip)->exists()
+                : false;
+            $emailExistsInDb = $email ? User::where('email', $email)->exists() : false;
+
+            if ($existsInDb
+                || $emailExistsInDb
+                || ($identityKey && isset($seenIdentity[$identityKey]))
+                || ($emailKey && isset($seenEmail[$emailKey]))) {
                 $this->errors[] = "Baris {$row}: {$nama} sudah ada (NIS/NIP/Email duplikat), dilewati.";
                 continue;
+            }
+
+            if ($identityKey) {
+                $seenIdentity[$identityKey] = true;
+            }
+            if ($emailKey) {
+                $seenEmail[$emailKey] = true;
             }
 
             $data = [
@@ -103,9 +129,6 @@ class UsersImport
                 $data['nip'] = $nisNip;
             } else {
                 $data['nis'] = $nisNip;
-                if (empty($jenjang) && $kelas) {
-                    $data['jenjang'] = ((int)$kelas <= 9) ? 'MTs' : 'MA';
-                }
             }
 
             $username = $get('username');
@@ -114,11 +137,63 @@ class UsersImport
             }
             $data['username'] = $username ?: \Illuminate\Support\Str::slug($nama) . $row;
 
+            $pending[] = [
+                'row'   => $row,
+                'name'  => $nama,
+                'role'  => $role,
+                'kelas' => $kelas,
+                'data'  => $data,
+            ];
+        }
+
+        // Proses siswa lebih dulu, lalu urutkan berdasarkan kelas dan nama.
+        $classRank = function (?string $kelas): int {
+            $normalized = Exam::normalizeClassName($kelas);
+            $order = array_flip(array_reverse(Exam::getAllClasses()));
+
+            if ($normalized !== null && isset($order[$normalized])) {
+                return $order[$normalized] + 1;
+            }
+
+            if (strcasecmp(trim((string) $kelas), 'Lulus') === 0) {
+                return count(Exam::getAllClasses()) + 1;
+            }
+
+            return count(Exam::getAllClasses()) + 2;
+        };
+
+        usort($pending, function (array $a, array $b) use ($classRank): int {
+            $roleRankA = $a['role'] === 'siswa' ? 0 : 1;
+            $roleRankB = $b['role'] === 'siswa' ? 0 : 1;
+
+            if ($roleRankA !== $roleRankB) {
+                return $roleRankA <=> $roleRankB;
+            }
+
+            if ($roleRankA === 0) {
+                $classComparison = $classRank($a['kelas']) <=> $classRank($b['kelas']);
+                if ($classComparison !== 0) {
+                    return $classComparison;
+                }
+            }
+
+            $nameComparison = strcmp(
+                mb_strtolower(trim((string) $a['name']), 'UTF-8'),
+                mb_strtolower(trim((string) $b['name']), 'UTF-8')
+            );
+            if ($nameComparison !== 0) {
+                return $nameComparison;
+            }
+
+            return $a['row'] <=> $b['row'];
+        });
+
+        foreach ($pending as $item) {
             try {
-                $user = User::create($data);
+                $user = User::create($item['data']);
                 $this->createdUsers[] = $user;
             } catch (\Exception $e) {
-                $this->errors[] = "Baris {$row} ({$nama}): " . $e->getMessage();
+                $this->errors[] = "Baris {$item['row']} ({$item['name']}): " . $e->getMessage();
             }
         }
 

@@ -124,14 +124,13 @@
                     <thead>
                         <tr>
                             <th style="width: 4%;">#</th>
-                            <th style="width: 11%;">No. Peserta</th>
-                            <th style="width: 21%;">Nama Lengkap</th>
-                            <th style="width: 11%;">NIS</th>
-                            <th style="width: 8%;">Jenjang</th>
-                            <th style="width: 10%;">{{ !empty($isLulusExport) ? 'Tahun Lulus' : 'Kelas' }}</th>
-                            <th style="width: 6%;">{{ !empty($isLulusExport) ? 'Status' : 'Role' }}</th>
-                            <th style="width: 11%;">Password</th>
-                            <th style="width: 18%;">Email</th>
+                            <th style="width: 24%;">Nama Lengkap</th>
+                            <th style="width: 13%;">NIS</th>
+                            <th style="width: 9%;">Jenjang</th>
+                            <th style="width: 11%;">{{ !empty($isLulusExport) ? 'Tahun Lulus' : 'Kelas' }}</th>
+                            <th style="width: 7%;">{{ !empty($isLulusExport) ? 'Status' : 'Role' }}</th>
+                            <th style="width: 12%;">Password</th>
+                            <th style="width: 20%;">Email</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -141,9 +140,8 @@
                         @endphp
                         <tr>
                             <td style="text-align:center;">{{ $rowNo++ }}</td>
-                            <td class="password-cell">{{ $siswa->participant_number ?? '-' }}</td>
                             <td>{{ $siswa->name }}</td>
-                            <td>{{ $siswa->nis ?? '-' }}</td>
+                            <td class="password-cell">{{ $siswa->nis ?? '-' }}</td>
                             <td style="text-align:center;">{{ $siswa->jenjang ?? '-' }}</td>
                             <td style="text-align:center;">{{ !empty($isLulusExport) ? $tahunLulus : ($siswa->kelas ?? '-') }}</td>
                             <td style="text-align:center;">{{ !empty($isLulusExport) ? 'Lulus' : $siswa->role }}</td>
@@ -152,7 +150,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" style="text-align:center; padding: 10px; font-style: italic;">Belum ada siswa pada kelas ini.</td>
+                            <td colspan="8" style="text-align:center; padding: 10px; font-style: italic;">Belum ada siswa pada kelas ini.</td>
                         </tr>
                         @endforelse
                     </tbody>

@@ -35,7 +35,11 @@
             </div>
         @endif
 
-        <form action="{{ route('admin.users.reset-password', $user) }}" method="POST">
+        <form action="{{ route('admin.users.reset-password', $user) }}" method="POST"
+              data-mic-confirm="Yakin ingin mereset password untuk akun {{ $user->name }}?"
+              data-mic-confirm-title="Konfirmasi Reset Password"
+              data-mic-confirm-type="warning"
+              data-mic-confirm-ok="Ya, Reset Password">
             @csrf
 
             <div class="mb-4">
@@ -52,8 +56,7 @@
             </div>
 
             <div class="flex gap-3">
-                <button type="submit" class="bg-pesantren-gold text-pesantren-charcoal font-bold rounded-lg px-5 py-2.5 hover:bg-pesantren-gold/90 transition flex-1"
-                        onclick="return confirm('Yakin ingin mereset password untuk akun ini?')">
+                <button type="submit" class="bg-pesantren-gold text-pesantren-charcoal font-bold rounded-lg px-5 py-2.5 hover:bg-pesantren-gold/90 transition flex-1">
                     Reset Password
                 </button>
                 <a href="{{ route('admin.users.index') }}" class="bg-pesantren-sage text-pesantren-charcoal font-semibold rounded-lg px-5 py-2.5 hover:bg-pesantren-sage/80 transition flex-1 text-center">

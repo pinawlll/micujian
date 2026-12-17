@@ -111,7 +111,11 @@
                                 <a href="{{ route('admin.users.reset-password-form', $guru->id) }}" class="text-pesantren-primary hover:text-pesantren-charcoal transition">
                                     <i class="fa-solid fa-key"></i> Reset
                                 </a>
-                                <form method="POST" action="{{ route('admin.users.destroy', $guru->id) }}" class="inline" onsubmit="return confirm('Hapus akun guru {{ addslashes($guru->name) }}?')">
+                                <form method="POST" action="{{ route('admin.users.destroy', $guru->id) }}" class="inline"
+                                      data-mic-confirm="Hapus akun guru {{ $guru->name }}? Tindakan ini tidak dapat dibatalkan."
+                                      data-mic-confirm-title="Hapus Akun Guru"
+                                      data-mic-confirm-danger="1"
+                                      data-mic-confirm-ok="Ya, Hapus">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-pesantren-primary hover:text-pesantren-charcoal transition">

@@ -54,16 +54,21 @@
     <style>
         .swal2-popup.pesantren-swal {
             font-family: 'Plus Jakarta Sans', sans-serif !important;
+            background-color: #F7F5ED !important;
+            color: #27352F !important;
             border-radius: 1.5rem !important;
-            border: 1px solid #e2e8f0 !important;
+            border: 1.5px solid rgba(198, 164, 91, 0.65) !important;
             padding: 1.75rem !important;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+            box-shadow: 0 25px 50px -12px rgba(23, 77, 58, 0.35) !important;
         }
         .swal2-popup.pesantren-swal .swal2-title {
             font-family: 'Playfair Display', serif !important;
             color: #174D3A !important;
             font-weight: 800 !important;
             font-size: 1.35rem !important;
+        }
+        .swal2-popup.pesantren-swal .swal2-html-container {
+            color: #27352F !important;
         }
         .swal2-popup.pesantren-swal .swal2-actions {
             gap: 0.75rem !important;
@@ -266,7 +271,11 @@
                     </a>
 
                     <!-- Tombol Keluar / Logout -->
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}"
+                          data-mic-confirm="Apakah Anda yakin ingin keluar dari sistem ujian MIC?"
+                          data-mic-confirm-title="Konfirmasi Keluar"
+                          data-mic-confirm-type="warning"
+                          data-mic-confirm-ok="Ya, Keluar">
                         @csrf
                         <button type="submit" class="bg-rose-700/80 hover:bg-rose-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition duration-150 flex items-center space-x-2 shadow-sm">
                             <i class="fa-solid fa-right-from-bracket"></i>
@@ -284,17 +293,53 @@
         
         <!-- Flash Notification Success -->
         @if(session('success'))
-            <div class="mb-6 p-4 bg-white/95 border-l-4 border-pesantren-primary rounded-r-2xl shadow-md flex items-center space-x-3 text-pesantren-charcoal">
-                <i class="fa-solid fa-circle-check text-pesantren-primary text-xl"></i>
-                <div class="text-sm font-semibold">{{ session('success') }}</div>
+            <div class="mb-6 p-4 bg-pesantren-ivory border-l-4 border-pesantren-primary rounded-r-2xl shadow-md flex items-center justify-between gap-3 text-pesantren-charcoal">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-circle-check text-pesantren-primary text-xl shrink-0"></i>
+                    <div class="text-sm font-semibold">{{ session('success') }}</div>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-pesantren-charcoal/60 hover:text-pesantren-charcoal p-1" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
             </div>
         @endif
 
         <!-- Flash Notification Error -->
         @if(session('error'))
-            <div class="mb-6 p-4 bg-white/95 border-l-4 border-rose-600 rounded-r-2xl shadow-md flex items-center space-x-3 text-rose-900">
-                <i class="fa-solid fa-circle-xmark text-rose-600 text-xl"></i>
-                <div class="text-sm font-semibold">{{ session('error') }}</div>
+            <div class="mb-6 p-4 bg-pesantren-ivory border-l-4 border-rose-700 rounded-r-2xl shadow-md flex items-center justify-between gap-3 text-rose-900">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-circle-xmark text-rose-700 text-xl shrink-0"></i>
+                    <div class="text-sm font-semibold">{{ session('error') }}</div>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-rose-800/60 hover:text-rose-900 p-1" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+        @endif
+
+        <!-- Flash Notification Warning -->
+        @if(session('warning'))
+            <div class="mb-6 p-4 bg-pesantren-ivory border-l-4 border-pesantren-gold rounded-r-2xl shadow-md flex items-center justify-between gap-3 text-pesantren-charcoal">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-triangle-exclamation text-pesantren-gold text-xl shrink-0"></i>
+                    <div class="text-sm font-semibold">{{ session('warning') }}</div>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-pesantren-charcoal/60 hover:text-pesantren-charcoal p-1" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+        @endif
+
+        <!-- Flash Notification Info -->
+        @if(session('info'))
+            <div class="mb-6 p-4 bg-pesantren-sage border-l-4 border-pesantren-primary rounded-r-2xl shadow-md flex items-center justify-between gap-3 text-pesantren-charcoal">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-circle-info text-pesantren-primary text-xl shrink-0"></i>
+                    <div class="text-sm font-semibold">{{ session('info') }}</div>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-pesantren-charcoal/60 hover:text-pesantren-charcoal p-1" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
             </div>
         @endif
 
@@ -383,6 +428,7 @@
         });
     </script>
 
+    @include('partials.mic-dialog')
     @stack('scripts')
 </body>
 </html>

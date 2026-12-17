@@ -100,12 +100,6 @@
             </div>
 
             <div id="siswa-fields" class="hidden space-y-3">
-                @if($user->participant_number)
-                <div class="p-3 bg-pesantren-sage/60 rounded-lg border border-pesantren-primary/20 flex items-center justify-between">
-                    <span class="text-xs font-bold text-pesantren-charcoal">Nomor Peserta Ujian</span>
-                    <span class="font-mono text-sm font-extrabold text-pesantren-primary">{{ $user->participant_number }}</span>
-                </div>
-                @endif
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">NIS Siswa *</label>
                     <input type="text" name="nis" id="edit-nis-input" value="{{ old('nis', $user->nis) }}"

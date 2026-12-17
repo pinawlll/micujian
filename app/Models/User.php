@@ -5,8 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
@@ -20,7 +18,6 @@ class User extends Authenticatable
         'username',
         'nip',
         'nis',
-        'participant_number',
         'jenjang',
         'kelas',
         'graduation_year',
@@ -136,58 +133,4 @@ class User extends Authenticatable
         ];
     }
 
-    protected static function booted(): void
-    {
-        static::creating(function (User $user) {
-            if ($user->role === 'siswa' && empty($user->participant_number)) {
-                $user->participant_number = self::generateNextParticipantNumber();
-            }
-        });
-
-        static::updating(function (User $user) {
-            if ($user->role === 'siswa' && empty($user->participant_number)) {
-                $user->participant_number = self::generateNextParticipantNumber();
-            }
-        });
-    }
-
-    public static function generateNextParticipantNumber(): string
-    {
-        return DB::transaction(function () {
-            $maxExisting = 0;
-            if (Schema::hasColumn('users', 'participant_number')) {
-                $numbers = DB::table('users')
-                    ->whereNotNull('participant_number')
-                    ->pluck('participant_number');
-
-                foreach ($numbers as $num) {
-                    if (preg_match('/^MIC-(\d+)$/', (string) $num, $m)) {
-                        $maxExisting = max($maxExisting, (int) $m[1]);
-                    }
-                }
-            }
-
-            $storedSeq = 0;
-            $hasSettings = Schema::hasTable('institution_settings');
-            if ($hasSettings) {
-                $row = DB::table('institution_settings')
-                    ->where('key', 'participant_number_last_seq')
-                    ->lockForUpdate()
-                    ->first();
-
-                $storedSeq = $row ? (int) $row->value : 0;
-            }
-
-            $nextSeq = max($storedSeq, $maxExisting) + 1;
-
-            if ($hasSettings) {
-                DB::table('institution_settings')->updateOrInsert(
-                    ['key' => 'participant_number_last_seq'],
-                    ['value' => (string) $nextSeq, 'updated_at' => now()]
-                );
-            }
-
-            return 'MIC-' . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
-        });
-    }
 }
