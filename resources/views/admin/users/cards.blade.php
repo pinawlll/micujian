@@ -31,7 +31,7 @@
         }
         .id-card {
             width: 100%;
-            height: 63mm;
+            height: 67mm;
             background-color: #F7F5ED;
             border: 1.5pt solid #174D3A;
             border-radius: 6px;
@@ -150,10 +150,10 @@
             margin-bottom: 1mm;
         }
         .info-table td {
-            padding: 1.35mm 0.5mm;
+            padding: 1.15mm 0.5mm;
             border-bottom: 0.6pt solid #DCE8DF;
             vertical-align: middle;
-            font-size: 8.1px;
+            font-size: 8px;
         }
         .info-table tr:last-child td {
             border-bottom: none;
@@ -279,6 +279,11 @@
                                                         <td class="info-label">NIS</td>
                                                         <td class="info-sep">:</td>
                                                         <td class="info-val">{{ $u->nis ?? '-' }}</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="info-label">Tanggal Lahir</td>
+                                                        <td class="info-sep">:</td>
+                                                        <td class="info-val">{{ $u->tanggal_lahir ? \Carbon\Carbon::parse($u->tanggal_lahir)->format('d-m-Y') : '-' }}</td>
                                                     </tr>
                                                     <tr>
                                                         <td class="info-label">Jenjang</td>

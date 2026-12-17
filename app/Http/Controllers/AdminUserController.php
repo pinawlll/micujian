@@ -56,6 +56,12 @@ class AdminUserController extends Controller
         ];
 
         $isLulusView = strtolower(trim((string) $request->query('status', ''))) === 'lulus';
+        $rawLulusJenjang = strtoupper(trim((string) $request->query('lulus_jenjang', '')));
+        $lulusJenjang = $isLulusView ? match ($rawLulusJenjang) {
+            'MTS' => 'MTs',
+            'MA'  => 'MA',
+            default => null,
+        } : null;
 
         $rawJenjang = strtoupper(trim((string) $request->query('jenjang', '')));
         $selectedJenjang = !$isLulusView ? match ($rawJenjang) {
@@ -75,7 +81,13 @@ class AdminUserController extends Controller
             'MTs' => $allSiswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === 'MTS' && in_array(trim((string) $u->kelas), Exam::CLASSES_MTS, true))->count(),
             'MA'  => $allSiswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === 'MA' && in_array(trim((string) $u->kelas), Exam::CLASSES_MA, true))->count(),
         ];
-        $lulusCount = $allSiswas->filter(fn ($u) => strcasecmp(trim((string) $u->kelas), 'Lulus') === 0)->count();
+        $allLulus = $allSiswas->filter(fn ($u) => strcasecmp(trim((string) $u->kelas), 'Lulus') === 0);
+        $lulusCount = $allLulus->count();
+        $lulusCounts = [
+            'all' => $lulusCount,
+            'MTs' => $allLulus->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === 'MTS')->count(),
+            'MA'  => $allLulus->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === 'MA')->count(),
+        ];
 
         $kelasCounts = [];
         if ($selectedJenjang) {
@@ -88,13 +100,26 @@ class AdminUserController extends Controller
 
         $hasSearch = $request->filled('search');
         $siswas = collect();
+        $lulusSections = collect();
         if ($isLulusView || $selectedKelas || $hasSearch) {
             $query = $this->applySearchFilter(User::where('role', 'siswa'))
                 ->when($isLulusView, fn ($q) => $q->where('kelas', 'Lulus'))
+                ->when($isLulusView && $lulusJenjang, fn ($q) => $q->where('jenjang', $lulusJenjang))
                 ->when(!$isLulusView && $selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
                 ->when(!$isLulusView && $selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
                 ->orderBy('name', 'asc');
             $siswas = $query->get();
+
+            if ($isLulusView) {
+                $targetLulusJenjangs = $lulusJenjang ? [$lulusJenjang] : ['MTs', 'MA'];
+                foreach ($targetLulusJenjangs as $jName) {
+                    $lulusSections->push([
+                        'jenjang'  => $jName,
+                        'label'    => "Lulusan {$jName}",
+                        'students' => $siswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === strtoupper($jName))->values(),
+                    ]);
+                }
+            }
         }
 
         $totalSiswa = $allSiswas->count();
@@ -104,6 +129,9 @@ class AdminUserController extends Controller
             'selectedJenjang',
             'selectedKelas',
             'isLulusView',
+            'lulusJenjang',
+            'lulusCounts',
+            'lulusSections',
             'jenjangCounts',
             'lulusCount',
             'kelasCounts',
@@ -342,11 +370,15 @@ class AdminUserController extends Controller
     public function exportExcel(?string $role = null)
     {
         $roles = in_array($role, ['guru', 'siswa'], true) ? [$role] : ['guru', 'siswa'];
-        [$selectedJenjang, $selectedKelas] = $role === 'siswa' ? $this->resolveSiswaExportFilter() : [null, null];
+        [$selectedJenjang, $selectedKelas, $isLulusExport, $lulusJenjang] = $role === 'siswa'
+            ? $this->resolveSiswaExportFilter()
+            : [null, null, false, null];
 
         $query = $this->applySearchFilter(User::whereIn('role', $roles))
-            ->when($selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
-            ->when($selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
+            ->when($isLulusExport, fn ($q) => $q->where('kelas', 'Lulus'))
+            ->when($isLulusExport && $lulusJenjang, fn ($q) => $q->where('jenjang', $lulusJenjang))
+            ->when(!$isLulusExport && $selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
+            ->when(!$isLulusExport && $selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
             ->orderBy('name', 'asc');
 
         $users = $query->get();
@@ -364,10 +396,17 @@ class AdminUserController extends Controller
             $this->populateGuruExcelSheet($sheet, $gurus);
             $filename = 'rekap-akun-guru-mic-' . now()->format('Ymd_His') . '.xlsx';
         } elseif ($role === 'siswa') {
-            $siswaSections = $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas);
-            $this->populateSiswaMultiSheetExcel($spreadsheet, $siswaSections);
-            $slug = $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas);
-            $filename = "rekap-akun-siswa{$slug}-mic-" . now()->format('Ymd_His') . '.xlsx';
+            if ($isLulusExport) {
+                $lulusSections = $this->buildSiswaLulusExportSections($users->where('role', 'siswa'), $lulusJenjang);
+                $this->populateSiswaLulusMultiSheetExcel($spreadsheet, $lulusSections);
+                $slug = $lulusJenjang ? '-lulus-' . Str::slug($lulusJenjang) : '-lulus';
+                $filename = "rekap-akun-siswa{$slug}-mic-" . now()->format('Ymd_His') . '.xlsx';
+            } else {
+                $siswaSections = $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas);
+                $this->populateSiswaMultiSheetExcel($spreadsheet, $siswaSections);
+                $slug = $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas);
+                $filename = "rekap-akun-siswa{$slug}-mic-" . now()->format('Ymd_His') . '.xlsx';
+            }
         } else {
             $sheet->setTitle('Daftar Akun MIC');
             $siswaGrouped = $this->sortGroupedByStandardClass(
@@ -390,11 +429,15 @@ class AdminUserController extends Controller
     public function exportPdf(?string $role = null)
     {
         $roles = in_array($role, ['guru', 'siswa'], true) ? [$role] : ['guru', 'siswa'];
-        [$selectedJenjang, $selectedKelas] = $role === 'siswa' ? $this->resolveSiswaExportFilter() : [null, null];
+        [$selectedJenjang, $selectedKelas, $isLulusExport, $lulusJenjang] = $role === 'siswa'
+            ? $this->resolveSiswaExportFilter()
+            : [null, null, false, null];
 
         $users = $this->applySearchFilter(User::whereIn('role', $roles))
-            ->when($selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
-            ->when($selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
+            ->when($isLulusExport, fn ($q) => $q->where('kelas', 'Lulus'))
+            ->when($isLulusExport && $lulusJenjang, fn ($q) => $q->where('jenjang', $lulusJenjang))
+            ->when(!$isLulusExport && $selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
+            ->when(!$isLulusExport && $selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
             ->orderBy('name', 'asc')
             ->get();
 
@@ -405,9 +448,15 @@ class AdminUserController extends Controller
         );
 
         $exportRole = $role;
-        $exportScopeLabel = $role === 'siswa' ? $this->buildSiswaExportScopeLabel($selectedJenjang, $selectedKelas) : null;
+        $exportScopeLabel = $role === 'siswa'
+            ? ($isLulusExport
+                ? ($lulusJenjang ? "Lulusan {$lulusJenjang}" : 'Siswa Lulus (MTs & MA)')
+                : $this->buildSiswaExportScopeLabel($selectedJenjang, $selectedKelas))
+            : null;
         $siswaSections = $role === 'siswa'
-            ? $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas)
+            ? ($isLulusExport
+                ? $this->buildSiswaLulusExportSections($users->where('role', 'siswa'), $lulusJenjang)
+                : $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas))
             : collect();
 
         $html = view('admin.users.export-pdf', compact(
@@ -417,7 +466,8 @@ class AdminUserController extends Controller
             'siswaByJenjang',
             'siswaSections',
             'exportRole',
-            'exportScopeLabel'
+            'exportScopeLabel',
+            'isLulusExport'
         ))->render();
 
         $options = new Options();
@@ -429,9 +479,10 @@ class AdminUserController extends Controller
         $dompdf->render();
         $pdf = $dompdf->output();
 
+        $lulusSlug = $lulusJenjang ? '-lulus-' . Str::slug($lulusJenjang) : '-lulus';
         $prefix = match ($role) {
             'guru' => 'rekap-akun-guru-mic-',
-            'siswa' => 'rekap-akun-siswa' . $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas) . '-mic-',
+            'siswa' => 'rekap-akun-siswa' . ($isLulusExport ? $lulusSlug : $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas)) . '-mic-',
             default => 'rekap-akun-mic-',
         };
 
@@ -449,22 +500,30 @@ class AdminUserController extends Controller
             'MA'  => Exam::CLASSES_MA,
         ];
 
-        $rawJenjang = strtoupper(trim((string) request('jenjang', '')));
-        $selectedJenjang = match ($rawJenjang) {
+        $isLulus = strtolower(trim((string) request('status', ''))) === 'lulus';
+        $rawLulusJenjang = strtoupper(trim((string) request('lulus_jenjang', '')));
+        $lulusJenjang = $isLulus ? match ($rawLulusJenjang) {
             'MTS' => 'MTs',
             'MA'  => 'MA',
             default => null,
-        };
+        } : null;
+
+        $rawJenjang = strtoupper(trim((string) request('jenjang', '')));
+        $selectedJenjang = !$isLulus ? match ($rawJenjang) {
+            'MTS' => 'MTs',
+            'MA'  => 'MA',
+            default => null,
+        } : null;
 
         $rawKelas = trim((string) request('kelas', ''));
         $selectedKelas = null;
         if ($selectedJenjang && in_array($rawKelas, $jenjangStructure[$selectedJenjang], true)) {
             $selectedKelas = $rawKelas;
-        } elseif (!$selectedJenjang && in_array($rawKelas, Exam::getAllClasses(), true)) {
+        } elseif (!$isLulus && !$selectedJenjang && in_array($rawKelas, Exam::getAllClasses(), true)) {
             $selectedKelas = $rawKelas;
         }
 
-        return [$selectedJenjang, $selectedKelas];
+        return [$selectedJenjang, $selectedKelas, $isLulus, $lulusJenjang];
     }
 
     private function buildSiswaExportScopeLabel(?string $jenjang, ?string $kelas): ?string
@@ -489,6 +548,101 @@ class AdminUserController extends Controller
         ]);
 
         return $parts ? '-' . implode('-', $parts) : '';
+    }
+
+    private function buildSiswaLulusExportSections($siswas, ?string $lulusJenjang)
+    {
+        $targetJenjangs = $lulusJenjang ? [$lulusJenjang] : ['MTs', 'MA'];
+        $sections = collect();
+
+        foreach ($targetJenjangs as $jenjangName) {
+            $matched = $siswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === strtoupper($jenjangName))->values();
+            $sections->push([
+                'jenjang'  => $jenjangName,
+                'kelas'    => 'Lulus',
+                'label'    => "Lulusan {$jenjangName}",
+                'students' => $matched,
+            ]);
+        }
+
+        return $sections;
+    }
+
+    private function populateSiswaLulusMultiSheetExcel(Spreadsheet $spreadsheet, $lulusSections): void
+    {
+        $styles = $this->excelStyles();
+        $headers = [
+            'A' => 'No',
+            'B' => 'No. Peserta',
+            'C' => 'Nama Lengkap',
+            'D' => 'NIS',
+            'E' => 'Jenjang',
+            'F' => 'Tahun Lulus',
+            'G' => 'Status',
+            'H' => 'Password',
+            'I' => 'Email',
+        ];
+
+        foreach ($lulusSections->values() as $idx => $section) {
+            $sheet = $idx === 0 ? $spreadsheet->getActiveSheet() : $spreadsheet->createSheet();
+            $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+            $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
+            $sheet->setTitle(mb_substr($section['label'], 0, 31));
+
+            $this->applyExcelHeaderBlock($sheet, 'I', 'REKAPITULASI SISWA LULUS (' . strtoupper($section['label']) . ')');
+
+            foreach ($headers as $col => $title) {
+                $sheet->setCellValue($col . '5', $title);
+            }
+            $sheet->getStyle('A5:I5')->applyFromArray($styles['header']);
+            $sheet->getRowDimension(5)->setRowHeight(24);
+
+            $row = 6;
+            $no = 1;
+            $students = $section['students'];
+
+            if ($students->isEmpty()) {
+                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->setCellValue("A{$row}", 'Belum ada siswa lulus pada kategori ini.');
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
+                $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("A{$row}")->getFont()->setItalic(true);
+                $row++;
+            } else {
+                foreach ($students as $siswa) {
+                    $tahunLulus = $siswa->graduation_year ?: ($siswa->updated_at ? $siswa->updated_at->format('Y') : '-');
+                    $sheet->setCellValue("A{$row}", $no++);
+                    $sheet->setCellValueExplicit("B{$row}", (string) ($siswa->participant_number ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("C{$row}", $siswa->name);
+                    $sheet->setCellValueExplicit("D{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("E{$row}", $siswa->jenjang ?? '-');
+                    $sheet->setCellValue("F{$row}", (string) $tahunLulus);
+                    $sheet->setCellValue("G{$row}", 'Lulus');
+                    $sheet->setCellValueExplicit("H{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("I{$row}", $siswa->email);
+
+                    $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
+                    $sheet->getStyle("A{$row}:B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("B{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $sheet->getStyle("E{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("H{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $row++;
+                }
+            }
+
+            $sheet->mergeCells("A{$row}:G{$row}");
+            $sheet->setCellValue("A{$row}", "Total {$section['label']}");
+            $sheet->mergeCells("H{$row}:I{$row}");
+            $sheet->setCellValue("H{$row}", $students->count() . ' Siswa');
+            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['summary']);
+            $sheet->getStyle("H{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            foreach (range('A', 'I') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
     }
 
     private function buildSiswaExportSections($siswas, ?string $selectedJenjang, ?string $selectedKelas)
@@ -1104,11 +1258,16 @@ class AdminUserController extends Controller
 
         DB::transaction(function () use ($promoteIds, $validated) {
             if (!empty($promoteIds)) {
+                $updatePayload = ['kelas' => $validated['to_kelas']];
+                if ($validated['to_kelas'] === 'Lulus') {
+                    $updatePayload['graduation_year'] = (int) now()->format('Y');
+                }
+
                 User::where('role', 'siswa')
                     ->where('jenjang', $validated['from_jenjang'])
                     ->where('kelas', $validated['from_kelas'])
                     ->whereIn('id', $promoteIds)
-                    ->update(['kelas' => $validated['to_kelas']]);
+                    ->update($updatePayload);
             }
         });
 

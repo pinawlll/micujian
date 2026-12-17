@@ -128,22 +128,25 @@
                             <th style="width: 21%;">Nama Lengkap</th>
                             <th style="width: 11%;">NIS</th>
                             <th style="width: 8%;">Jenjang</th>
-                            <th style="width: 10%;">Kelas</th>
-                            <th style="width: 6%;">Role</th>
+                            <th style="width: 10%;">{{ !empty($isLulusExport) ? 'Tahun Lulus' : 'Kelas' }}</th>
+                            <th style="width: 6%;">{{ !empty($isLulusExport) ? 'Status' : 'Role' }}</th>
                             <th style="width: 11%;">Password</th>
                             <th style="width: 18%;">Email</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($classStudents as $siswa)
+                        @php
+                            $tahunLulus = $siswa->graduation_year ?: ($siswa->updated_at ? $siswa->updated_at->format('Y') : '-');
+                        @endphp
                         <tr>
                             <td style="text-align:center;">{{ $rowNo++ }}</td>
                             <td class="password-cell">{{ $siswa->participant_number ?? '-' }}</td>
                             <td>{{ $siswa->name }}</td>
                             <td>{{ $siswa->nis ?? '-' }}</td>
                             <td style="text-align:center;">{{ $siswa->jenjang ?? '-' }}</td>
-                            <td style="text-align:center;">{{ $siswa->kelas ?? '-' }}</td>
-                            <td style="text-align:center;">{{ $siswa->role }}</td>
+                            <td style="text-align:center;">{{ !empty($isLulusExport) ? $tahunLulus : ($siswa->kelas ?? '-') }}</td>
+                            <td style="text-align:center;">{{ !empty($isLulusExport) ? 'Lulus' : $siswa->role }}</td>
                             <td class="password-cell">{{ $siswa->plain_password ?? '-' }}</td>
                             <td>{{ $siswa->email }}</td>
                         </tr>

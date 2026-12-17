@@ -23,6 +23,7 @@ class User extends Authenticatable
         'participant_number',
         'jenjang',
         'kelas',
+        'graduation_year',
         'taught_classes',
         'tempat_lahir',
         'tanggal_lahir',

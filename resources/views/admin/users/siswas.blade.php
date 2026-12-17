@@ -8,7 +8,9 @@
     @php
         $siswaHeroTitle = 'Daftar Akun Siswa';
         if (!empty($isLulusView)) {
-            $siswaHeroTitle .= " — Siswa Lulus ({$lulusCount})";
+            $siswaHeroTitle .= !empty($lulusJenjang)
+                ? " — Lulusan {$lulusJenjang} (" . ($lulusCounts[$lulusJenjang] ?? 0) . ")"
+                : " — Siswa Lulus ({$lulusCount})";
         } elseif ($selectedJenjang && $selectedKelas) {
             $siswaHeroTitle .= " — {$selectedJenjang} ({$selectedKelas})";
         } elseif ($selectedJenjang) {
@@ -51,6 +53,9 @@
         <form method="GET" action="{{ route('admin.users.siswas') }}" class="flex-1 w-full">
             @if (!empty($isLulusView))
                 <input type="hidden" name="status" value="lulus">
+                @if (!empty($lulusJenjang))
+                    <input type="hidden" name="lulus_jenjang" value="{{ $lulusJenjang }}">
+                @endif
             @endif
             @if ($selectedJenjang)
                 <input type="hidden" name="jenjang" value="{{ $selectedJenjang }}">
@@ -76,7 +81,7 @@
                         <span>Cari</span>
                     </button>
                     @if($hasSearch)
-                        <a href="{{ route('admin.users.siswas', array_filter(['status' => !empty($isLulusView) ? 'lulus' : null, 'jenjang' => $selectedJenjang, 'kelas' => $selectedKelas])) }}"
+                        <a href="{{ route('admin.users.siswas', array_filter(['status' => !empty($isLulusView) ? 'lulus' : null, 'lulus_jenjang' => $lulusJenjang ?? null, 'jenjang' => $selectedJenjang, 'kelas' => $selectedKelas])) }}"
                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-pesantren-sage text-pesantren-charcoal text-xs sm:text-sm font-bold rounded-xl px-4 py-2.5 hover:bg-pesantren-sage/80 transition">
                             <i class="fa-solid fa-xmark text-xs"></i>
                             <span>Reset</span>
@@ -90,15 +95,20 @@
             $exportParams = array_merge(
                 ['role' => 'siswa'],
                 array_filter([
+                    'status' => !empty($isLulusView) ? 'lulus' : null,
+                    'lulus_jenjang' => !empty($isLulusView) ? ($lulusJenjang ?? null) : null,
                     'search' => request('search'),
                     'jenjang' => $selectedJenjang,
                     'kelas' => $selectedKelas,
                 ])
             );
+            $exportLabel = !empty($isLulusView)
+                ? (!empty($lulusJenjang) ? "Lulusan {$lulusJenjang}" : 'Siswa Lulus')
+                : ($selectedKelas ? $selectedKelas : ($selectedJenjang ? $selectedJenjang : 'Siswa'));
         @endphp
         <div class="flex items-center gap-2 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-pesantren-sage">
             <span class="text-xs font-bold text-pesantren-charcoal/80 mr-1">
-                Export {{ $selectedKelas ? $selectedKelas : ($selectedJenjang ? $selectedJenjang : 'Siswa') }}:
+                Export {{ $exportLabel }}:
             </span>
             <a href="{{ route('admin.users.export.excel', $exportParams) }}"
                class="inline-flex items-center gap-1.5 bg-pesantren-sage text-pesantren-charcoal border border-pesantren-primary/25 text-xs sm:text-sm font-bold rounded-xl px-3.5 py-2 hover:bg-pesantren-sage/75 transition">
@@ -114,7 +124,116 @@
         </div>
     </div>
 
-    @if (!empty($isLulusView) || $selectedKelas || $hasSearch)
+    @if (!empty($isLulusView))
+        <!-- Kategori Lulusan MTs & MA -->
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.users.siswas', array_filter(['status' => 'lulus', 'search' => request('search')])) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition border {{ empty($lulusJenjang) ? 'bg-pesantren-primary text-white border-pesantren-primary shadow-sm' : 'bg-pesantren-ivory/95 text-pesantren-charcoal border-pesantren-sage hover:bg-pesantren-sage/60' }}">
+                <i class="fa-solid fa-award {{ empty($lulusJenjang) ? 'text-pesantren-gold' : 'text-pesantren-primary' }}"></i>
+                <span>Semua Lulusan</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] {{ empty($lulusJenjang) ? 'bg-white/20 text-white' : 'bg-pesantren-sage text-pesantren-primary' }}">
+                    {{ $lulusCounts['all'] ?? 0 }}
+                </span>
+            </a>
+            <a href="{{ route('admin.users.siswas', array_filter(['status' => 'lulus', 'lulus_jenjang' => 'MTs', 'search' => request('search')])) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition border {{ ($lulusJenjang ?? '') === 'MTs' ? 'bg-pesantren-primary text-white border-pesantren-primary shadow-sm' : 'bg-pesantren-ivory/95 text-pesantren-charcoal border-pesantren-sage hover:bg-pesantren-sage/60' }}">
+                <i class="fa-solid fa-school {{ ($lulusJenjang ?? '') === 'MTs' ? 'text-pesantren-gold' : 'text-pesantren-primary' }}"></i>
+                <span>Lulusan MTs</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] {{ ($lulusJenjang ?? '') === 'MTs' ? 'bg-white/20 text-white' : 'bg-pesantren-sage text-pesantren-primary' }}">
+                    {{ $lulusCounts['MTs'] ?? 0 }}
+                </span>
+            </a>
+            <a href="{{ route('admin.users.siswas', array_filter(['status' => 'lulus', 'lulus_jenjang' => 'MA', 'search' => request('search')])) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition border {{ ($lulusJenjang ?? '') === 'MA' ? 'bg-pesantren-primary text-white border-pesantren-primary shadow-sm' : 'bg-pesantren-ivory/95 text-pesantren-charcoal border-pesantren-sage hover:bg-pesantren-sage/60' }}">
+                <i class="fa-solid fa-graduation-cap {{ ($lulusJenjang ?? '') === 'MA' ? 'text-pesantren-gold' : 'text-pesantren-primary' }}"></i>
+                <span>Lulusan MA</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] {{ ($lulusJenjang ?? '') === 'MA' ? 'bg-white/20 text-white' : 'bg-pesantren-sage text-pesantren-primary' }}">
+                    {{ $lulusCounts['MA'] ?? 0 }}
+                </span>
+            </a>
+        </div>
+
+        <!-- Tabel Terpisah Lulusan MTs & Lulusan MA -->
+        <div class="space-y-6">
+            @foreach ($lulusSections as $section)
+                @php $sectionStudents = $section['students']; @endphp
+                <div class="bg-pesantren-ivory/95 rounded-3xl shadow-sm overflow-hidden border border-pesantren-sage">
+                    <div class="bg-pesantren-sage px-6 py-4 border-b border-pesantren-primary/20 flex items-center justify-between gap-2">
+                        <h2 class="font-extrabold text-pesantren-charcoal text-base font-serif flex items-center gap-2">
+                            <i class="fa-solid fa-award text-pesantren-primary text-sm"></i>
+                            <span>{{ $section['label'] }}</span>
+                        </h2>
+                        <span class="px-3 py-1 rounded-full bg-pesantren-ivory text-pesantren-primary text-xs font-bold border border-pesantren-primary/20">
+                            {{ $sectionStudents->count() }} Siswa
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-pesantren-sage">
+                            <thead class="bg-pesantren-sage/60">
+                                <tr class="text-left text-xs font-bold text-pesantren-charcoal uppercase tracking-wider">
+                                    <th class="py-3.5 px-6">#</th>
+                                    <th class="py-3.5 px-6">No. Peserta</th>
+                                    <th class="py-3.5 px-6">NIS</th>
+                                    <th class="py-3.5 px-6">Nama Lengkap</th>
+                                    <th class="py-3.5 px-6">Jenjang</th>
+                                    <th class="py-3.5 px-6">Tahun Lulus</th>
+                                    <th class="py-3.5 px-6">Email</th>
+                                    <th class="py-3.5 px-6">Password</th>
+                                    <th class="py-3.5 px-6 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-pesantren-sage bg-pesantren-ivory">
+                                @forelse ($sectionStudents as $siswa)
+                                @php
+                                    $tahunLulus = $siswa->graduation_year ?: ($siswa->updated_at ? $siswa->updated_at->format('Y') : '-');
+                                @endphp
+                                <tr class="hover:bg-pesantren-sage/30 transition">
+                                    <td class="py-3.5 px-6 text-sm text-pesantren-charcoal/80">{{ $loop->iteration }}</td>
+                                    <td class="py-3.5 px-6 text-sm font-mono font-bold text-pesantren-primary">{{ $siswa->participant_number ?? '-' }}</td>
+                                    <td class="py-3.5 px-6 text-sm font-medium text-pesantren-charcoal">{{ $siswa->nis ?? '-' }}</td>
+                                    <td class="py-3.5 px-6 text-sm font-bold text-pesantren-charcoal">{{ $siswa->name }}</td>
+                                    <td class="py-3.5 px-6 text-sm text-pesantren-charcoal">
+                                        <span class="bg-pesantren-sage text-pesantren-charcoal px-2.5 py-1 rounded-full text-xs font-semibold">
+                                            {{ $siswa->jenjang ?? '-' }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-6 text-sm font-bold text-pesantren-primary">{{ $tahunLulus }}</td>
+                                    <td class="py-3.5 px-6 text-sm text-pesantren-charcoal">{{ $siswa->email }}</td>
+                                    <td class="py-3.5 px-6 text-sm font-mono font-bold text-pesantren-primary">
+                                        {{ $siswa->plain_password ?? '(Belum Set)' }}
+                                    </td>
+                                    <td class="py-3.5 px-6 text-sm text-center font-semibold">
+                                        <div class="flex items-center justify-center gap-3">
+                                            <a href="{{ route('admin.users.edit', $siswa->id) }}" class="text-pesantren-primary hover:text-pesantren-charcoal transition">
+                                                <i class="fa-solid fa-pen-to-square"></i> Edit
+                                            </a>
+                                            <a href="{{ route('admin.users.reset-password-form', $siswa->id) }}" class="text-pesantren-primary hover:text-pesantren-charcoal transition">
+                                                <i class="fa-solid fa-key"></i> Reset
+                                            </a>
+                                            <form method="POST" action="{{ route('admin.users.destroy', $siswa->id) }}" class="inline" onsubmit="return confirm('Hapus akun siswa {{ addslashes($siswa->name) }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-pesantren-primary hover:text-pesantren-charcoal transition">
+                                                    <i class="fa-solid fa-trash"></i> Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="9" class="py-10 px-6 text-center text-sm text-pesantren-charcoal/75 italic">
+                                        Belum ada siswa lulus pada kategori ini.
+                                    </td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @elseif ($selectedKelas || $hasSearch)
         <!-- TAHAP 3 (atau Siswa Lulus / Hasil Pencarian): Tabel Akun Siswa -->
         <div class="bg-pesantren-ivory/95 rounded-3xl shadow-sm overflow-hidden border border-pesantren-sage">
             <div class="bg-pesantren-sage px-6 py-4 border-b border-pesantren-primary/20 flex items-center justify-between gap-2">

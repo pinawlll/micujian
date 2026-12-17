@@ -91,6 +91,10 @@
                         <span class="font-semibold text-pesantren-charcoal">{{ $user->nis ?? '-' }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-4 py-2 border-b border-pesantren-sage">
+                        <span class="font-bold text-pesantren-primary">Tanggal Lahir</span>
+                        <span class="font-semibold text-pesantren-charcoal">{{ $user->tanggal_lahir ? \Carbon\Carbon::parse($user->tanggal_lahir)->format('d-m-Y') : '-' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4 py-2 border-b border-pesantren-sage">
                         <span class="font-bold text-pesantren-primary">Jenjang</span>
                         <span class="font-semibold text-pesantren-charcoal">{{ $user->jenjang ?? '-' }}</span>
                     </div>
