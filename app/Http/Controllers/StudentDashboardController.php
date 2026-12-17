@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\InstitutionSetting;
 use App\Models\User;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -134,24 +137,22 @@ class StudentDashboardController extends Controller
         };
 
         // Query Ujian Riwayat:
-        // 1. Siswa telah mengerjakan (memiliki attempt status submitted/completed)
+        // 1. Siswa telah mengerjakan (memiliki attempt status submitted/completed) — tetap tampil walau siswa sudah naik kelas
         // ATAU
-        // 2. Waktu pelaksanaan ujian sudah berakhir (ends_at < now())
-        $historyExamsQuery = Exam::where(function ($q) use ($user, $kolomSelesai, $now) {
+        // 2. Waktu pelaksanaan ujian sudah berakhir (ends_at < now()) untuk jenjang & kelas siswa saat ini
+        $historyExamsQuery = Exam::where(function ($q) use ($user, $kolomSelesai, $now, $applyStudentAccessFilter) {
             $q->whereHas('attempts', function ($sub) use ($user) {
                 $sub->where('student_id', $user->id)
                     ->where(function ($att) {
                         $att->whereIn('status', ['submitted', 'completed'])
-                            ->orWhereNotNull('submitted_at')
-                            ->orWhereNotNull('completed_at');
+                            ->orWhereNotNull('submitted_at');
                     });
-            })->orWhere(function ($sub) use ($kolomSelesai, $now) {
+            })->orWhere(function ($sub) use ($kolomSelesai, $now, $applyStudentAccessFilter) {
                 $sub->whereNotNull($kolomSelesai)
                     ->where($kolomSelesai, '<', $now);
+                $applyStudentAccessFilter($sub);
             });
         });
-
-        $applyStudentAccessFilter($historyExamsQuery);
 
         $search = trim((string) $request->input('search', ''));
         if (!empty($search)) {
@@ -176,11 +177,11 @@ class StudentDashboardController extends Controller
 
         $completedCount = $historyExams->filter(function ($exam) use ($userAttempts) {
             $att = $userAttempts[$exam->id] ?? null;
-            return $att && (in_array($att->status, ['submitted', 'completed']) || !empty($att->submitted_at) || !empty($att->completed_at));
+            return $att && (in_array($att->status, ['submitted', 'completed']) || !empty($att->submitted_at));
         })->count();
 
         $visibleCompletedAttempts = $userAttempts->filter(function ($att) {
-            return (in_array($att->status, ['submitted', 'completed']) || !empty($att->submitted_at) || !empty($att->completed_at))
+            return (in_array($att->status, ['submitted', 'completed']) || !empty($att->submitted_at))
                 && ($att->exam && ($att->exam->show_result ?? true));
         });
         $nilaiRataRata = $visibleCompletedAttempts->count() > 0 ? (float) $visibleCompletedAttempts->avg('score') : 0.0;
@@ -247,8 +248,7 @@ class StudentDashboardController extends Controller
             $query->where('student_id', $user->id)
                   ->where(function ($sub) {
                       $sub->whereIn('status', ['submitted', 'completed'])
-                          ->orWhereNotNull('submitted_at')
-                          ->orWhereNotNull('completed_at');
+                          ->orWhereNotNull('submitted_at');
                   });
         });
         $applyStudentAccessFilter($completedExamsQuery);
@@ -281,8 +281,7 @@ class StudentDashboardController extends Controller
                 $query->where('student_id', $user->id)
                       ->where(function ($sub) {
                           $sub->whereIn('status', ['submitted', 'completed'])
-                              ->orWhereNotNull('submitted_at')
-                              ->orWhereNotNull('completed_at');
+                              ->orWhereNotNull('submitted_at');
                       });
             });
         $applyStudentAccessFilter($ujianTersediaQuery);
@@ -297,7 +296,7 @@ class StudentDashboardController extends Controller
 
         // 5. Statistik ringkasan
         $completedAttempts = $userAttempts->filter(function ($att) {
-            return in_array($att->status, ['submitted', 'completed']) || !empty($att->submitted_at) || !empty($att->completed_at);
+            return in_array($att->status, ['submitted', 'completed']) || !empty($att->submitted_at);
         });
 
         $ujianSelesai = $completedExams->count();
@@ -328,5 +327,43 @@ class StudentDashboardController extends Controller
             'pageTitle',
             'unitLabel'
         ));
+    }
+
+    /**
+     * Halaman Kartu Peserta milik siswa yang sedang login.
+     */
+    public function card()
+    {
+        $user = Auth::user();
+        $pimpinan = InstitutionSetting::getPimpinan();
+        $noPeserta = $user->participant_number ?: ('MIC-' . str_pad((string) $user->id, 4, '0', STR_PAD_LEFT));
+
+        return view('dashboard.card', compact('user', 'pimpinan', 'noPeserta'));
+    }
+
+    /**
+     * Unduh PDF Kartu Peserta milik siswa yang sedang login saja.
+     */
+    public function cardPdf()
+    {
+        $user = Auth::user();
+        $users = collect([$user]);
+
+        $html = view('admin.users.cards', compact('users'))->render();
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('defaultFont', 'DejaVu Sans');
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $identifier = $user->nis ?: $user->id;
+
+        return response($dompdf->output(), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"kartu-peserta-{$identifier}.pdf\"",
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
+        ]);
     }
 }

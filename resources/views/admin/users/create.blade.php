@@ -3,17 +3,15 @@
 @section('title', 'Tambah Akun Pengguna — MIC')
 
 @section('content')
-<div class="max-w-2xl mx-auto py-6">
-    <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200/80">
-        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-            <div>
-                <h2 class="text-2xl font-bold text-pesantren-primary font-serif">Tambah Akun Pengguna Baru</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Buat akun Guru (NIP) atau Siswa (NIS &amp; Kelas 7–12) lengkap dengan password akses.</p>
-            </div>
-            <a href="{{ route('admin.users.index') }}" class="text-xs font-bold text-slate-500 hover:text-pesantren-primary">
-                &larr; Kembali
-            </a>
-        </div>
+<div class="max-w-3xl mx-auto space-y-6 py-2">
+    @include('admin._hero', [
+        'badgeText' => 'Manajemen Akun',
+        'icon' => 'fa-solid fa-user-plus',
+        'title' => 'Tambah Akun Pengguna Baru',
+        'subtitle' => 'Buat akun Guru (NIP) atau Siswa (NIS & Kelas 7–12) lengkap dengan nomor peserta dan password akses.',
+    ])
+
+    <div class="bg-pesantren-ivory/95 rounded-3xl shadow-sm p-6 border border-pesantren-sage">
 
         @if ($errors->any())
             <div class="mb-4 p-4 bg-rose-50 border-l-4 border-rose-600 rounded-r-xl text-xs text-rose-900 space-y-1">
@@ -67,15 +65,15 @@
                 @php
                     $oldTaught = \App\Models\Exam::normalizeClassList((array) old('taught_classes', []));
                 @endphp
-                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                <div class="p-4 bg-pesantren-sage/60 rounded-xl border border-pesantren-primary/20 space-y-3">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider">
                         Kelas Ajar yang Diampu (Opsional)
                     </label>
                     <div>
-                        <span class="text-[11px] font-bold text-emerald-800 block mb-1.5">Unit MTs</span>
+                        <span class="text-[11px] font-bold text-pesantren-primary block mb-1.5">Unit MTs</span>
                         <div class="grid grid-cols-3 gap-2">
                             @foreach(\App\Models\Exam::CLASSES_MTS as $cls)
-                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-pesantren-ivory border border-pesantren-primary/20 text-xs font-semibold text-pesantren-charcoal cursor-pointer">
                                     <input type="checkbox" name="taught_classes[]" value="{{ $cls }}" class="guru-taught-cb rounded text-pesantren-primary"
                                            {{ in_array($cls, $oldTaught, true) ? 'checked' : '' }}>
                                     <span>{{ $cls }}</span>
@@ -84,18 +82,18 @@
                         </div>
                     </div>
                     <div>
-                        <span class="text-[11px] font-bold text-amber-800 block mb-1.5">Unit MA</span>
+                        <span class="text-[11px] font-bold text-pesantren-primary block mb-1.5">Unit MA</span>
                         <div class="grid grid-cols-3 gap-2">
                             @foreach(\App\Models\Exam::CLASSES_MA as $cls)
-                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
-                                    <input type="checkbox" name="taught_classes[]" value="{{ $cls }}" class="guru-taught-cb rounded text-amber-600"
+                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-pesantren-ivory border border-pesantren-primary/20 text-xs font-semibold text-pesantren-charcoal cursor-pointer">
+                                    <input type="checkbox" name="taught_classes[]" value="{{ $cls }}" class="guru-taught-cb rounded text-pesantren-primary"
                                            {{ in_array($cls, $oldTaught, true) ? 'checked' : '' }}>
                                     <span>{{ $cls }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
-                    @error('taught_classes.*') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    @error('taught_classes.*') <p class="text-xs text-rose-700 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
 
@@ -166,7 +164,7 @@
                 <button type="submit" class="bg-pesantren-primary text-white font-bold rounded-lg px-5 py-2.5 hover:bg-pesantren-primary/90 transition">
                     Simpan Akun
                 </button>
-                <a href="{{ route('admin.users.index') }}" class="bg-gray-200 text-gray-700 font-semibold rounded-lg px-5 py-2.5 hover:bg-gray-300 transition">
+                <a href="{{ route('admin.users.index') }}" class="bg-pesantren-sage text-pesantren-charcoal font-semibold rounded-lg px-5 py-2.5 hover:bg-pesantren-sage/80 transition">
                     Batal
                 </a>
             </div>

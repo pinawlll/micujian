@@ -102,29 +102,29 @@
             </div>
 
             <!-- Keterangan Status Ringkas -->
-            <div class="text-xs text-slate-500 flex items-center gap-4 flex-wrap">
+            <div class="text-xs text-pesantren-charcoal flex items-center gap-3 flex-wrap bg-pesantren-ivory/90 px-3.5 py-2 rounded-2xl border border-pesantren-sage shadow-xs">
                 <span class="flex items-center gap-1.5">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="font-medium text-slate-700">Aktif: <strong>{{ $activeList->where('is_active', true)->count() }}</strong></span>
+                    <span class="font-semibold text-pesantren-charcoal">Aktif: <strong>{{ $activeList->where('is_active', true)->count() }}</strong></span>
                 </span>
                 <span class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-                    <span class="font-medium text-slate-700">Selesai: <strong>{{ $finishedList->count() }}</strong></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                    <span class="font-semibold text-pesantren-charcoal">Selesai: <strong>{{ $finishedList->count() }}</strong></span>
                 </span>
             </div>
         </div>
 
         <!-- 1. TAB SEKSI: Ujian Aktif & Mendatang -->
         <div id="tabContent-active" class="tab-content space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-pesantren-ivory/90 px-4 py-2.5 rounded-2xl border border-pesantren-sage shadow-xs">
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-6 bg-emerald-600 rounded-full"></span>
-                    <h2 class="text-base font-extrabold text-slate-800">Ujian Aktif & Jadwal Mendatang</h2>
+                    <h2 class="text-base font-extrabold text-pesantren-charcoal">Ujian Aktif &amp; Jadwal Mendatang</h2>
                     <span class="text-xs bg-emerald-50 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
                         {{ $activeList->count() }} Ujian
                     </span>
                 </div>
-                <p class="text-[11px] text-slate-400 hidden sm:block">Ujian yang sedang berlangsung atau belum mencapai batas waktu selesai.</p>
+                <p class="text-xs text-pesantren-charcoal/80 font-medium hidden sm:block">Ujian yang sedang berlangsung atau belum mencapai batas waktu selesai.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -148,15 +148,15 @@
 
         <!-- 2. TAB SEKSI: Riwayat Ujian Selesai -->
         <div id="tabContent-finished" class="tab-content hidden space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-pesantren-ivory/90 px-4 py-2.5 rounded-2xl border border-pesantren-sage shadow-xs">
                 <div class="flex items-center gap-2">
-                    <span class="w-2 h-6 bg-slate-400 rounded-full"></span>
-                    <h2 class="text-base font-extrabold text-slate-700">Riwayat Ujian Selesai</h2>
+                    <span class="w-2 h-6 bg-slate-500 rounded-full"></span>
+                    <h2 class="text-base font-extrabold text-pesantren-charcoal">Riwayat Ujian Selesai</h2>
                     <span class="text-xs bg-slate-100 text-slate-700 font-bold px-2.5 py-0.5 rounded-full border border-slate-300">
                         {{ $finishedList->count() }} Ujian
                     </span>
                 </div>
-                <p class="text-[11px] text-slate-400 hidden sm:block">Ujian yang telah melewati batas waktu selesai pelaksanaan.</p>
+                <p class="text-xs text-pesantren-charcoal/80 font-medium hidden sm:block">Ujian yang telah melewati batas waktu selesai pelaksanaan.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

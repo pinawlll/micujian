@@ -1,215 +1,321 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna Admin — MIC')
+@section('title', 'Dashboard Admin — MIC')
 
 @section('content')
-<div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+<div class="space-y-6 py-2">
+
+    <!-- Hero Banner Admin -->
+    <div class="animated-banner relative overflow-hidden rounded-3xl p-6 md:p-8 text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b-4 border-pesantren-gold">
+        <div class="glow-orb absolute -top-16 -right-16 w-64 h-64 bg-pesantren-sage/30 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="glow-orb absolute -bottom-16 -left-16 w-64 h-64 bg-pesantren-gold/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 space-y-2 max-w-2xl">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-pesantren-sage">
+                <span class="w-2 h-2 rounded-full bg-pesantren-gold animate-ping"></span>
+                <span>Panel Administrasi Pondok Pesantren MIC</span>
+            </span>
+            <h1 class="text-2xl md:text-3xl font-extrabold font-serif tracking-tight">
+                Selamat Datang, {{ Auth::user()->name ?? 'Administrator' }}!
+            </h1>
+            <p class="text-xs text-pesantren-sage/90 font-medium leading-relaxed">
+                Pusat kendali akun Guru &amp; Siswa, administrasi akademik, kartu peserta ujian, pengumuman resmi, dan pengaturan identitas instansi MIC.
+            </p>
+        </div>
+
+        <div class="relative z-10 flex flex-wrap items-center gap-3">
+            <a href="{{ route('admin.users.create') }}"
+               class="bg-pesantren-gold hover:bg-pesantren-gold/90 text-pesantren-charcoal font-black px-5 py-3 rounded-2xl shadow-lg transition duration-200 flex items-center gap-2 text-xs hover:scale-105">
+                <i class="fa-solid fa-user-plus text-sm"></i>
+                <span>Tambah Akun Baru</span>
+            </a>
+            <span class="px-4 py-3 bg-white/10 border border-pesantren-gold/40 backdrop-blur-md rounded-2xl text-xs font-extrabold tracking-wider uppercase text-pesantren-gold">
+                Administrator
+            </span>
+        </div>
+    </div>
 
     <!-- Ringkasan Statistik -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-100">
-            <div class="text-3xl font-bold text-pesantren-primary">{{ $totalUsers }}</div>
-            <div class="text-sm text-gray-600 mt-1">Total Akun</div>
-        </div>
-        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-100">
-            <div class="text-3xl font-bold text-pesantren-primary">{{ $totalGurus }}</div>
-            <div class="text-sm text-gray-600 mt-1">Guru</div>
-        </div>
-        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-100">
-            <div class="text-3xl font-bold text-pesantren-primary">{{ $totalSiswa }}</div>
-            <div class="text-sm text-gray-600 mt-1">Siswa</div>
-        </div>
-        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-100">
-            <div class="text-3xl font-bold text-pesantren-primary">{{ $totalAdmins }}</div>
-            <div class="text-sm text-gray-600 mt-1">Admin</div>
-        </div>
-    </div>
-
-    <!-- Filter & Aksi -->
-    <div class="bg-white rounded-lg shadow-sm p-4 mb-6 border border-gray-100 flex flex-col lg:flex-row justify-between items-center gap-4">
-        <form method="GET" action="{{ route('admin.users.index') }}" class="flex-1 w-full flex flex-wrap gap-2">
-            <input type="text" name="search" value="{{ request('search') ?? '' }}"
-                   class="rounded-lg border border-gray-300 px-4 py-2 flex-1 min-w-[200px] focus:outline-none focus:ring-2 focus:ring-pesantren-primary"
-                   placeholder="Cari NIS/NIP/Nama/Email...">
-            <button type="submit" class="bg-pesantren-primary text-white rounded-lg px-5 py-2 hover:bg-pesantren-primary/90 transition">
-                <i class="fas fa-search mr-1"></i> Cari
-            </button>
-            @if(request()->filled('search'))
-                <a href="{{ route('admin.users.index') }}" class="bg-white border border-pesantren-primary text-pesantren-primary rounded-lg px-4 py-2 hover:bg-pesantren-primary/5 transition">
-                    Reset
-                </a>
-            @endif
-        </form>
-        <div class="flex flex-wrap gap-2 w-full lg:w-auto">
-            <a href="{{ route('admin.users.import') }}" class="bg-pesantren-primary text-white font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/90 transition flex items-center justify-center gap-2">
-                <i class="fas fa-file-import"></i> Impor Massal
-            </a>
-            <a href="{{ route('admin.users.cards.pdf') }}" class="bg-pesantren-primary text-white font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/90 transition flex items-center justify-center gap-2" target="_blank">
-                <i class="fas fa-id-card"></i> Kartu Peserta PDF
-            </a>
-            <a href="{{ route('admin.users.promote') }}" class="bg-pesantren-primary text-white font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/90 transition flex items-center justify-center gap-2">
-                <i class="fas fa-level-up-alt"></i> Kenaikan Kelas
-            </a>
-            <a href="{{ route('admin.announcements') }}" class="bg-pesantren-primary text-white font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/90 transition flex items-center justify-center gap-2">
-                <i class="fas fa-bullhorn"></i> Pengumuman
-            </a>
-            <a href="{{ route('admin.settings') }}" class="bg-pesantren-primary text-white font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/90 transition flex items-center justify-center gap-2">
-                <i class="fas fa-cog"></i> Pengaturan Instansi
-            </a>
-            <a href="{{ route('admin.users.create') }}" class="bg-pesantren-gold text-black font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-gold/90 transition flex items-center justify-center gap-2">
-                <i class="fas fa-user-plus"></i> Tambah Akun
-            </a>
-            <a href="{{ route('admin.users.export.excel', request()->only('search')) }}" class="bg-white border border-pesantren-primary text-pesantren-primary font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/5 transition flex items-center justify-center gap-2">
-                <i class="fas fa-file-excel"></i> Excel
-            </a>
-            <a href="{{ route('admin.users.export.pdf', request()->only('search')) }}" class="bg-white border border-pesantren-primary text-pesantren-primary font-semibold rounded-lg px-4 py-2 hover:bg-pesantren-primary/5 transition flex items-center justify-center gap-2" target="_blank">
-                <i class="fas fa-file-pdf"></i> PDF
-            </a>
-        </div>
-    </div>
-
-    <!-- BAGIAN 1: DAFTAR AKUN GURU -->
-    <div class="bg-white rounded-lg shadow-sm overflow-hidden mb-8 border border-gray-100">
-        <div class="bg-pesantren-sage px-6 py-4 border-b border-pesantren-primary">
-            <h3 class="font-bold text-pesantren-charcoal text-lg flex items-center gap-2">
-                <i class="fas fa-chalkboard-teacher text-pesantren-primary"></i> Daftar Akun Guru ({{ $gurus->count() }})
-            </h3>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        <th class="py-3 px-6">#</th>
-                        <th class="py-3 px-6">NIP</th>
-                        <th class="py-3 px-6">Nama Lengkap</th>
-                        <th class="py-3 px-6">Kelas Ajar</th>
-                        <th class="py-3 px-6">Email</th>
-                        <th class="py-3 px-6">Password</th>
-                        <th class="py-3 px-6 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 bg-white">
-                    @forelse ($gurus as $guru)
-                    <tr class="hover:bg-gray-50/50 transition">
-                        <td class="py-3 px-6 text-sm text-gray-500">{{ $loop->iteration }}</td>
-                        <td class="py-3 px-6 text-sm font-medium text-gray-900">
-                            {{ $guru->nip ?? '-' }}
-                        </td>
-                        <td class="py-3 px-6 text-sm font-medium text-gray-900">{{ $guru->name }}</td>
-                        <td class="py-3 px-6 text-sm text-gray-600">
-                            @if (is_array($guru->taught_classes) && count($guru->taught_classes) > 0)
-                                <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">
-                                    {{ implode(', ', \App\Models\Exam::normalizeClassList($guru->taught_classes)) }}
-                                </span>
-                            @else
-                                <span class="text-gray-400">-</span>
-                            @endif
-                        </td>
-                        <td class="py-3 px-6 text-sm text-gray-600">{{ $guru->email }}</td>
-                        <td class="py-3 px-6 text-sm font-mono font-bold text-pesantren-primary">
-                            {{ $guru->plain_password ?? '(Belum Set)' }}
-                        </td>
-                        <td class="py-3 px-6 text-sm text-center font-medium">
-                            <div class="flex items-center justify-center gap-3">
-                                <a href="{{ route('admin.users.edit', $guru->id) }}" class="text-pesantren-primary hover:text-pesantren-primary/80 transition">
-                                    <i class="fas fa-edit"></i> Edit
-                                </a>
-                                <a href="{{ route('admin.users.reset-password-form', $guru->id) }}" class="text-pesantren-primary hover:text-pesantren-primary/80 transition">
-                                    <i class="fas fa-key"></i> Reset
-                                </a>
-                                <form method="POST" action="{{ route('admin.users.destroy', $guru->id) }}" class="inline" onsubmit="return confirm('Hapus akun guru {{ addslashes($guru->name) }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-pesantren-primary hover:text-pesantren-primary/80 transition">
-                                        <i class="fas fa-trash"></i> Hapus
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="7" class="py-6 text-center text-gray-500 italic">Data Guru tidak ditemukan.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- BAGIAN 2: DAFTAR AKUN SISWA PER KELAS -->
-    <div class="mb-4">
-        <h3 class="font-bold text-gray-800 text-xl flex items-center gap-2">
-            <i class="fas fa-user-graduate text-pesantren-primary"></i> Daftar Akun Siswa (Per Kelas)
-        </h3>
-    </div>
-
-    @forelse ($siswaGrouped as $kelasName => $siswas)
-    <div class="bg-white rounded-lg shadow-sm overflow-hidden mb-6 border border-gray-100">
-        <div class="bg-pesantren-sage px-6 py-3 border-b border-pesantren-primary">
-                <h4 class="font-bold text-pesantren-charcoal text-md">
-                    {{ $kelasName ?: 'Belum Ditentukan' }}
-                    <span class="text-xs font-normal text-pesantren-primary">({{ $siswas->count() }} Siswa)</span>
-                </h4>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Total Akun -->
+        <div class="bg-pesantren-ivory/95 p-5 rounded-2xl border border-pesantren-sage shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-pesantren-sage text-pesantren-primary rounded-xl flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                    <div class="text-xs text-pesantren-charcoal/75 font-bold uppercase tracking-wider">Total Akun</div>
+                    <div class="text-2xl font-black text-pesantren-charcoal mt-0.5">{{ $totalUsers }}</div>
+                </div>
             </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        <th class="py-3 px-6">#</th>
-                        <th class="py-3 px-6">NIS</th>
-                        <th class="py-3 px-6">Nama Lengkap</th>
-                        <th class="py-3 px-6">Jenjang & Kelas</th>
-                        <th class="py-3 px-6">Email</th>
-                        <th class="py-3 px-6">Password</th>
-                        <th class="py-3 px-6 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 bg-white">
-                    @foreach ($siswas as $siswa)
-                    <tr class="hover:bg-gray-50/50 transition">
-                        <td class="py-3 px-6 text-sm text-gray-500">{{ $loop->iteration }}</td>
-                        <td class="py-3 px-6 text-sm font-medium text-gray-900">
-                            {{ $siswa->nis ?? '-' }}
-                        </td>
-                        <td class="py-3 px-6 text-sm font-medium text-gray-900">{{ $siswa->name }}</td>
-                        <td class="py-3 px-6 text-sm text-gray-600">
-                            <span class="bg-pesantren-sage text-pesantren-primary px-2.5 py-0.5 rounded-full text-xs font-medium">
-                                {{ $siswa->jenjang ?? '-' }} &bull; {{ $siswa->kelas ?? '-' }}
-                            </span>
-                        </td>
-                        <td class="py-3 px-6 text-sm text-gray-600">{{ $siswa->email }}</td>
-                        <td class="py-3 px-6 text-sm font-mono font-bold text-pesantren-primary">
-                            {{ $siswa->plain_password ?? '(Belum Set)' }}
-                        </td>
-                        <td class="py-3 px-6 text-sm text-center font-medium">
-                            <div class="flex items-center justify-center gap-3">
-                                <a href="{{ route('admin.users.edit', $siswa->id) }}" class="text-pesantren-primary hover:text-pesantren-primary/80 transition">
-                                    <i class="fas fa-edit"></i> Edit
-                                </a>
-                                <a href="{{ route('admin.users.reset-password-form', $siswa->id) }}" class="text-pesantren-primary hover:text-pesantren-primary/80 transition">
-                                    <i class="fas fa-key"></i> Reset
-                                </a>
-                                <form method="POST" action="{{ route('admin.users.destroy', $siswa->id) }}" class="inline" onsubmit="return confirm('Hapus akun siswa {{ addslashes($siswa->name) }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-pesantren-primary hover:text-pesantren-primary/80 transition">
-                                        <i class="fas fa-trash"></i> Hapus
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <span class="px-2.5 py-1 rounded-lg bg-pesantren-sage/60 text-pesantren-primary text-[11px] font-bold">Terdaftar</span>
+        </div>
+
+        <!-- Akun Guru -->
+        <a href="{{ route('admin.users.gurus') }}"
+           class="bg-pesantren-ivory/95 p-5 rounded-2xl border border-pesantren-sage shadow-sm flex items-center justify-between hover:shadow-xl hover:border-pesantren-primary hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
+           title="Buka Daftar Akun Guru">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-pesantren-sage text-pesantren-primary rounded-xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 group-hover:bg-pesantren-primary group-hover:text-white transition-all duration-300">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <div>
+                    <div class="text-xs text-pesantren-charcoal/75 font-bold uppercase tracking-wider group-hover:text-pesantren-primary transition-colors">Akun Guru</div>
+                    <div class="text-2xl font-black text-pesantren-charcoal mt-0.5">{{ $totalGurus }}</div>
+                </div>
+            </div>
+            <div class="w-8 h-8 rounded-xl bg-pesantren-sage/60 flex items-center justify-center text-pesantren-primary group-hover:bg-pesantren-primary group-hover:text-white transition-all">
+                <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+        </a>
+
+        <!-- Akun Siswa -->
+        <a href="{{ route('admin.users.siswas') }}"
+           class="bg-pesantren-ivory/95 p-5 rounded-2xl border border-pesantren-sage shadow-sm flex items-center justify-between hover:shadow-xl hover:border-pesantren-primary hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
+           title="Buka Daftar Akun Siswa">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-pesantren-sage text-pesantren-primary rounded-xl flex items-center justify-center text-xl shrink-0 group-hover:scale-110 group-hover:bg-pesantren-primary group-hover:text-white transition-all duration-300">
+                    <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <div>
+                    <div class="text-xs text-pesantren-charcoal/75 font-bold uppercase tracking-wider group-hover:text-pesantren-primary transition-colors">Akun Siswa</div>
+                    <div class="text-2xl font-black text-pesantren-charcoal mt-0.5">{{ $totalSiswa }}</div>
+                </div>
+            </div>
+            <div class="w-8 h-8 rounded-xl bg-pesantren-sage/60 flex items-center justify-center text-pesantren-primary group-hover:bg-pesantren-primary group-hover:text-white transition-all">
+                <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+        </a>
+
+        <!-- Administrator -->
+        <div class="bg-pesantren-ivory/95 p-5 rounded-2xl border border-pesantren-sage shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-pesantren-gold/25 text-pesantren-charcoal rounded-xl flex items-center justify-center text-xl shrink-0 border border-pesantren-gold/50">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <div class="text-xs text-pesantren-charcoal/75 font-bold uppercase tracking-wider">Admin</div>
+                    <div class="text-2xl font-black text-pesantren-charcoal mt-0.5">{{ $totalAdmins }}</div>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-pesantren-gold/25 text-pesantren-charcoal text-[11px] font-bold">Aktif</span>
         </div>
     </div>
-    @empty
-    <div class="bg-white rounded-lg p-6 text-center text-gray-500 italic border border-gray-100">
-        Data Siswa tidak ditemukan.
+
+    <!-- A. Manajemen Akun -->
+    <section class="bg-pesantren-ivory/95 rounded-3xl shadow-sm border border-pesantren-sage p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-pesantren-sage">
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i class="fa-solid fa-users-gear text-sm"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-extrabold text-pesantren-charcoal font-serif leading-tight">Manajemen Akun</h2>
+                    <p class="text-xs text-pesantren-charcoal/80 mt-0.5">Pencarian cepat akun, tambah akun, impor massal Excel, serta ekspor data per kategori.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Baris 1: Pencarian, Tambah Akun, & Import -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <form method="GET" action="{{ route('admin.users.siswas') }}" id="quick-search-form" class="flex-1 w-full">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <select id="quick-search-target"
+                            onchange="document.getElementById('quick-search-form').action = this.value;"
+                            class="rounded-xl border border-pesantren-primary/30 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-pesantren-charcoal focus:outline-none focus:ring-2 focus:ring-pesantren-primary">
+                        <option value="{{ route('admin.users.siswas') }}">Siswa</option>
+                        <option value="{{ route('admin.users.gurus') }}">Guru</option>
+                    </select>
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-pesantren-charcoal/60 pointer-events-none">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text"
+                               name="search"
+                               class="w-full rounded-xl border border-pesantren-primary/30 bg-white pl-10 pr-4 py-2.5 text-sm text-pesantren-charcoal focus:outline-none focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary transition"
+                               placeholder="Cari NIS / NIP / No. Peserta / Nama / Email...">
+                    </div>
+                    <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 bg-pesantren-primary text-white text-xs sm:text-sm font-bold rounded-xl px-5 py-2.5 hover:bg-pesantren-primary/90 transition shrink-0 shadow-xs">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        <span>Cari</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('admin.users.create') }}"
+                   class="inline-flex items-center justify-center gap-2 bg-pesantren-gold text-pesantren-charcoal text-xs sm:text-sm font-bold rounded-xl px-4 py-2.5 hover:bg-pesantren-gold/90 shadow-xs transition">
+                    <i class="fa-solid fa-user-plus text-xs"></i>
+                    <span>Tambah Akun</span>
+                </a>
+                <a href="{{ route('admin.users.import') }}"
+                   class="inline-flex items-center justify-center gap-2 bg-pesantren-primary text-white text-xs sm:text-sm font-bold rounded-xl px-4 py-2.5 hover:bg-pesantren-primary/90 shadow-xs transition">
+                    <i class="fa-solid fa-file-import text-xs"></i>
+                    <span>Impor Massal</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Baris 2: Kategori Daftar Akun & Export Terpisah -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-pesantren-sage">
+            <!-- Kategori Guru -->
+            <div class="rounded-2xl border border-pesantren-sage bg-pesantren-sage/35 hover:border-pesantren-primary/40 transition p-5 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <span class="w-11 h-11 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i class="fa-solid fa-chalkboard-user text-base"></i>
+                        </span>
+                        <div>
+                            <h3 class="text-base font-extrabold text-pesantren-charcoal">Akun Guru</h3>
+                            <p class="text-xs text-pesantren-charcoal/80 mt-0.5">{{ $totalGurus }} akun guru terdaftar</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('admin.users.gurus') }}"
+                       class="inline-flex items-center gap-1.5 bg-pesantren-primary text-white text-xs font-bold rounded-xl px-4 py-2 hover:bg-pesantren-primary/90 transition shrink-0">
+                        <span>Buka Daftar</span>
+                        <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                    </a>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-pesantren-sage">
+                    <span class="text-xs font-bold text-pesantren-charcoal/80">Export Data Guru</span>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('admin.users.export.excel', ['role' => 'guru']) }}"
+                           class="inline-flex items-center gap-1.5 bg-pesantren-ivory border border-pesantren-primary/30 text-pesantren-charcoal text-xs font-bold rounded-xl px-3.5 py-1.5 hover:bg-pesantren-sage transition">
+                            <i class="fa-solid fa-file-excel text-pesantren-primary"></i>
+                            <span>Excel</span>
+                        </a>
+                        <a href="{{ route('admin.users.export.pdf', ['role' => 'guru']) }}"
+                           target="_blank"
+                           class="inline-flex items-center gap-1.5 bg-pesantren-ivory border border-pesantren-primary/30 text-pesantren-charcoal text-xs font-bold rounded-xl px-3.5 py-1.5 hover:bg-pesantren-sage transition">
+                            <i class="fa-solid fa-file-pdf text-pesantren-primary"></i>
+                            <span>PDF</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kategori Siswa -->
+            <div class="rounded-2xl border border-pesantren-sage bg-pesantren-sage/35 hover:border-pesantren-primary/40 transition p-5 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <span class="w-11 h-11 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i class="fa-solid fa-user-graduate text-base"></i>
+                        </span>
+                        <div>
+                            <h3 class="text-base font-extrabold text-pesantren-charcoal">Akun Siswa</h3>
+                            <p class="text-xs text-pesantren-charcoal/80 mt-0.5">{{ $totalSiswa }} akun siswa MTs &amp; MA</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('admin.users.siswas') }}"
+                       class="inline-flex items-center gap-1.5 bg-pesantren-primary text-white text-xs font-bold rounded-xl px-4 py-2 hover:bg-pesantren-primary/90 transition shrink-0">
+                        <span>Buka Daftar</span>
+                        <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                    </a>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-pesantren-sage">
+                    <span class="text-xs font-bold text-pesantren-charcoal/80">Export Data Siswa</span>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('admin.users.export.excel', ['role' => 'siswa']) }}"
+                           class="inline-flex items-center gap-1.5 bg-pesantren-ivory border border-pesantren-primary/30 text-pesantren-charcoal text-xs font-bold rounded-xl px-3.5 py-1.5 hover:bg-pesantren-sage transition">
+                            <i class="fa-solid fa-file-excel text-pesantren-primary"></i>
+                            <span>Excel</span>
+                        </a>
+                        <a href="{{ route('admin.users.export.pdf', ['role' => 'siswa']) }}"
+                           target="_blank"
+                           class="inline-flex items-center gap-1.5 bg-pesantren-ivory border border-pesantren-primary/30 text-pesantren-charcoal text-xs font-bold rounded-xl px-3.5 py-1.5 hover:bg-pesantren-sage transition">
+                            <i class="fa-solid fa-file-pdf text-pesantren-primary"></i>
+                            <span>PDF</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- B, C, D: Administrasi Akademik, Informasi & Komunikasi, Pengaturan Sistem -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
+        <!-- B. Administrasi Akademik -->
+        <section class="bg-pesantren-ivory/95 rounded-3xl shadow-sm border border-pesantren-sage p-6 md:col-span-2 lg:col-span-6 flex flex-col justify-between">
+            <div class="flex items-center gap-3.5 mb-4 pb-3 border-b border-pesantren-sage">
+                <div class="w-10 h-10 rounded-xl bg-pesantren-sage text-pesantren-primary flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-base"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Administrasi Akademik</h2>
+                    <p class="text-xs text-pesantren-charcoal/80">Pengelolaan tingkat kelas dan cetak kartu peserta ujian.</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <a href="{{ route('admin.users.promote') }}"
+                   class="group flex items-start gap-3 p-4 rounded-2xl border border-pesantren-sage bg-pesantren-sage/35 hover:bg-pesantren-sage/75 hover:border-pesantren-primary/40 hover:-translate-y-0.5 transition-all">
+                    <span class="w-9 h-9 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-level-up-alt text-xs"></i>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-bold text-pesantren-charcoal group-hover:text-pesantren-primary transition">Kenaikan Kelas</span>
+                        <span class="block text-xs text-pesantren-charcoal/80 mt-0.5 leading-snug">Tentukan siswa naik kelas atau tetap per kelas secara selektif.</span>
+                    </span>
+                </a>
+                <a href="{{ route('admin.users.cards.preview') }}"
+                   class="group flex items-start gap-3 p-4 rounded-2xl border border-pesantren-sage bg-pesantren-sage/35 hover:bg-pesantren-sage/75 hover:border-pesantren-primary/40 hover:-translate-y-0.5 transition-all">
+                    <span class="w-9 h-9 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-id-card text-xs"></i>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-bold text-pesantren-charcoal group-hover:text-pesantren-primary transition">Kartu Peserta PDF</span>
+                        <span class="block text-xs text-pesantren-charcoal/80 mt-0.5 leading-snug">Preview desain, cetak, atau unduh kartu peserta ujian siswa.</span>
+                    </span>
+                </a>
+            </div>
+        </section>
+
+        <!-- C. Informasi dan Komunikasi -->
+        <section class="bg-pesantren-ivory/95 rounded-3xl shadow-sm border border-pesantren-sage p-6 lg:col-span-3 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-3.5 mb-3 pb-3 border-b border-pesantren-sage">
+                    <div class="w-10 h-10 rounded-xl bg-pesantren-sage text-pesantren-primary flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-bullhorn text-base"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Informasi</h2>
+                        <p class="text-xs text-pesantren-charcoal/80">Komunikasi ujian</p>
+                    </div>
+                </div>
+                <p class="text-xs text-pesantren-charcoal/80 leading-relaxed mb-4">
+                    Publikasikan pengumuman resmi agar tampil di dashboard Guru dan Siswa.
+                </p>
+            </div>
+            <a href="{{ route('admin.announcements') }}"
+               class="w-full inline-flex items-center justify-center gap-2 bg-pesantren-primary text-white text-xs sm:text-sm font-bold rounded-xl px-4 py-2.5 hover:bg-pesantren-primary/90 shadow-xs transition">
+                <i class="fa-solid fa-bullhorn text-xs"></i>
+                <span>Kelola Pengumuman</span>
+            </a>
+        </section>
+
+        <!-- D. Pengaturan Sistem -->
+        <section class="bg-pesantren-ivory/95 rounded-3xl shadow-sm border border-pesantren-sage p-6 lg:col-span-3 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-3.5 mb-3 pb-3 border-b border-pesantren-sage">
+                    <div class="w-10 h-10 rounded-xl bg-pesantren-sage text-pesantren-primary flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-cog text-base"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Pengaturan</h2>
+                        <p class="text-xs text-pesantren-charcoal/80">Sistem &amp; instansi</p>
+                    </div>
+                </div>
+                <p class="text-xs text-pesantren-charcoal/80 leading-relaxed mb-4">
+                    Atur data pimpinan, identitas pondok, dan tanda tangan dokumen PDF.
+                </p>
+            </div>
+            <a href="{{ route('admin.settings') }}"
+               class="w-full inline-flex items-center justify-center gap-2 bg-pesantren-sage text-pesantren-charcoal border border-pesantren-primary/30 text-xs sm:text-sm font-bold rounded-xl px-4 py-2.5 hover:bg-pesantren-sage/75 transition">
+                <i class="fa-solid fa-cog text-xs text-pesantren-primary"></i>
+                <span>Pengaturan Instansi</span>
+            </a>
+        </section>
     </div>
-    @endforelse
 
 </div>
 @endsection

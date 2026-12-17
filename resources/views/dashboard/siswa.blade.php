@@ -46,9 +46,16 @@
             </p>
         </div>
 
-        <span class="relative z-10 px-4 py-2 bg-pesantren-gold/20 border border-pesantren-gold/40 backdrop-blur-md rounded-2xl text-xs font-extrabold tracking-wider uppercase text-pesantren-gold">
-            {{ $user->jenjang ? 'Unit ' . $user->jenjang : 'Siswa Aktif' }} &bull; {{ $user->kelas ?? 'Siswa' }}
-        </span>
+        <div class="relative z-10 flex flex-wrap items-center gap-3">
+            <a href="{{ route('student.card') }}"
+               class="inline-flex items-center gap-2 px-4 py-2 bg-pesantren-gold hover:bg-pesantren-gold/90 text-pesantren-charcoal rounded-2xl text-xs font-extrabold shadow-md transition">
+                <i class="fa-solid fa-id-card"></i>
+                <span>Kartu Peserta</span>
+            </a>
+            <span class="px-4 py-2 bg-pesantren-gold/20 border border-pesantren-gold/40 backdrop-blur-md rounded-2xl text-xs font-extrabold tracking-wider uppercase text-pesantren-gold">
+                {{ $user->jenjang ? 'Unit ' . $user->jenjang : 'Siswa Aktif' }} &bull; {{ $user->kelas ?? 'Siswa' }}
+            </span>
+        </div>
     </div>
 
     <!-- Stats Cards -->

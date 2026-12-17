@@ -72,13 +72,60 @@
     </style>
 
     <style>
-        /* Background Foto Pesantren Asli & Tajam */
+        :root {
+            --mic-primary: #174D3A;
+            --mic-gold: #C6A45B;
+            --mic-ivory: #F7F5ED;
+            --mic-sage: #DCE8DF;
+            --mic-charcoal: #27352F;
+        }
+
+        /* Background Halaman */
         body {
+            background-color: var(--mic-ivory);
+            color: var(--mic-charcoal);
+        }
+
+        .mic-bg-photo {
             background-image: url("{{ asset('images/bg-pesantren.webp') }}");
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
-            background-attachment: fixed;
+            filter: blur(2.5px);
+            transform: scale(1.02);
+        }
+
+        /* Keterbacaan input, select, dan option pada seluruh halaman */
+        select,
+        select option {
+            background-color: var(--mic-ivory);
+            color: var(--mic-charcoal);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: rgba(39, 53, 47, 0.58);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-banner {
+            background: linear-gradient(-45deg, #174D3A, #27352F, #3b6b57, #6e9885, #174D3A);
+            background-size: 300% 300%;
+            animation: gradientShift 10s ease infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.35; }
+            50% { transform: scale(1.2) rotate(15deg); opacity: 0.6; }
+        }
+
+        .glow-orb {
+            animation: pulseGlow 8s ease-in-out infinite;
         }
     </style>
 
@@ -86,8 +133,11 @@
 </head>
 <body class="text-pesantren-charcoal font-sans min-h-screen flex flex-col antialiased relative">
 
-    <!-- Overlay Putih Gading Transparan -->
-    <div class="fixed inset-0 bg-[#F7F5ED]/55 -z-10"></div>
+    <!-- Layer Foto Background Terpisah (hanya foto yang diblur 2.5px) -->
+    <div class="fixed inset-0 mic-bg-photo -z-20 pointer-events-none" aria-hidden="true"></div>
+
+    <!-- Overlay Putih Gading ringan agar foto gedung tetap terlihat jelas -->
+    <div class="fixed inset-0 -z-10 pointer-events-none" style="background-color: rgba(247, 245, 237, 0.50);" aria-hidden="true"></div>
 
     <!-- Top Navigation Bar -->
     <nav class="bg-pesantren-primary/95 text-white shadow-lg border-b-2 border-pesantren-gold sticky top-0 z-50">
@@ -154,21 +204,29 @@
                     @endif
 
                     @if(Auth::user()->role === 'admin')
-                    <div class="hidden sm:flex items-center gap-2 bg-black/20 backdrop-blur-md p-1.5 rounded-2xl border border-white/10 text-xs font-bold">
-                        <a href="{{ route('admin.users.index') }}" 
-                           class="px-3 py-1.5 rounded-xl transition {{ request()->routeIs('admin.users.*') ? 'bg-white text-pesantren-primary shadow-xs' : 'text-white/80 hover:text-white hover:bg-white/10' }}">
-                            <i class="fa-solid fa-users-gear mr-1"></i> Manajemen Akun
+                    <div class="hidden sm:flex items-center gap-1.5 bg-black/20 backdrop-blur-md p-1.5 rounded-2xl border border-white/10 text-xs font-bold">
+                        <a href="{{ route('admin.users.index') }}"
+                           class="px-3 py-1.5 rounded-xl transition {{ request()->routeIs('admin.users.index') ? 'bg-white text-pesantren-primary shadow-xs' : 'text-white/85 hover:text-white hover:bg-white/10' }}">
+                            <i class="fa-solid fa-gauge mr-1"></i> Dashboard
                         </a>
-                        <a href="{{ route('admin.users.export.excel') }}" class="px-3 py-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition">
-                            <i class="fa-solid fa-file-excel mr-1"></i> Excel
+                        <a href="{{ route('admin.users.gurus') }}"
+                           class="px-3 py-1.5 rounded-xl transition {{ request()->routeIs('admin.users.gurus') ? 'bg-white text-pesantren-primary shadow-xs' : 'text-white/85 hover:text-white hover:bg-white/10' }}">
+                            <i class="fa-solid fa-chalkboard-user mr-1"></i> Akun Guru
                         </a>
-                        <a href="{{ route('admin.users.export.pdf') }}" class="px-3 py-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition" target="_blank">
-                            <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+                        <a href="{{ route('admin.users.siswas') }}"
+                           class="px-3 py-1.5 rounded-xl transition {{ request()->routeIs('admin.users.siswas') ? 'bg-white text-pesantren-primary shadow-xs' : 'text-white/85 hover:text-white hover:bg-white/10' }}">
+                            <i class="fa-solid fa-user-graduate mr-1"></i> Akun Siswa
                         </a>
                     </div>
                     @endif
 
                     @if(Auth::user()->role === 'siswa')
+                    <a href="{{ route('student.card') }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition shadow-xs cursor-pointer {{ request()->routeIs('student.card*') ? 'bg-pesantren-gold text-pesantren-primary border-pesantren-gold' : 'bg-white/10 hover:bg-white/20 text-white border-white/20 hover:border-pesantren-gold' }}"
+                       title="Lihat & Unduh Kartu Peserta Ujian Anda">
+                        <i class="fa-solid fa-id-card"></i>
+                        <span>Kartu Peserta</span>
+                    </a>
                     <a href="{{ route('student.classmates') }}" 
                        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition shadow-xs cursor-pointer {{ request()->routeIs('student.classmates*') ? 'bg-pesantren-gold text-pesantren-primary border-pesantren-gold' : 'bg-white/10 hover:bg-white/20 text-pesantren-gold border-pesantren-gold/40 hover:border-pesantren-gold' }}"
                        title="Lihat Daftar Teman Sekelas ({{ Auth::user()->jenjang ? 'Unit ' . Auth::user()->jenjang : 'Siswa' }} &bull; {{ Auth::user()->kelas ?? '-' }})">

@@ -44,6 +44,9 @@
             <p class="text-xs text-pesantren-sage max-w-md">
                 @if($user->role === 'siswa')
                     Nomor Induk Siswa: {{ $user->nis ?? '-' }}
+                    @if($user->participant_number)
+                        &bull; No. Peserta: <span class="font-mono font-bold text-pesantren-gold">{{ $user->participant_number }}</span>
+                    @endif
                 @elseif($user->role === 'guru')
                     NIP: {{ $user->nip ?? $user->username ?? '-' }}
                 @else

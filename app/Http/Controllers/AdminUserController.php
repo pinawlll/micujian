@@ -8,6 +8,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -23,27 +24,91 @@ class AdminUserController extends Controller
 {
     public function index()
     {
-        $users = $this->applySearchFilter(User::query())
-            ->orderBy('name', 'asc')
-            ->get();
-
-        $gurus = $users->where('role', 'guru')->values();
-        $siswaGrouped = $this->sortGroupedByStandardClass(
-            $users->where('role', 'siswa')->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
-        );
-
-        $totalUsers = $users->count();
-        $totalAdmins = $users->where('role', 'admin')->count();
-        $totalGurus = $gurus->count();
-        $totalSiswa = $users->where('role', 'siswa')->count();
+        $totalUsers = User::count();
+        $totalAdmins = User::where('role', 'admin')->count();
+        $totalGurus = User::where('role', 'guru')->count();
+        $totalSiswa = User::where('role', 'siswa')->count();
 
         return view('admin.users.index', compact(
-            'users',
-            'gurus',
-            'siswaGrouped',
             'totalUsers',
             'totalAdmins',
             'totalGurus',
+            'totalSiswa'
+        ));
+    }
+
+    public function gurus()
+    {
+        $gurus = $this->applySearchFilter(User::where('role', 'guru'))
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $totalGurus = $gurus->count();
+
+        return view('admin.users.gurus', compact('gurus', 'totalGurus'));
+    }
+
+    public function siswas(Request $request)
+    {
+        $jenjangStructure = [
+            'MTs' => Exam::CLASSES_MTS,
+            'MA'  => Exam::CLASSES_MA,
+        ];
+
+        $isLulusView = strtolower(trim((string) $request->query('status', ''))) === 'lulus';
+
+        $rawJenjang = strtoupper(trim((string) $request->query('jenjang', '')));
+        $selectedJenjang = !$isLulusView ? match ($rawJenjang) {
+            'MTS' => 'MTs',
+            'MA'  => 'MA',
+            default => null,
+        } : null;
+
+        $rawKelas = trim((string) $request->query('kelas', ''));
+        $selectedKelas = null;
+        if ($selectedJenjang && in_array($rawKelas, $jenjangStructure[$selectedJenjang], true)) {
+            $selectedKelas = $rawKelas;
+        }
+
+        $allSiswas = User::where('role', 'siswa')->get();
+        $jenjangCounts = [
+            'MTs' => $allSiswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === 'MTS' && in_array(trim((string) $u->kelas), Exam::CLASSES_MTS, true))->count(),
+            'MA'  => $allSiswas->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === 'MA' && in_array(trim((string) $u->kelas), Exam::CLASSES_MA, true))->count(),
+        ];
+        $lulusCount = $allSiswas->filter(fn ($u) => strcasecmp(trim((string) $u->kelas), 'Lulus') === 0)->count();
+
+        $kelasCounts = [];
+        if ($selectedJenjang) {
+            foreach ($jenjangStructure[$selectedJenjang] as $kelasName) {
+                $kelasCounts[$kelasName] = $allSiswas
+                    ->filter(fn ($u) => strtoupper(trim((string) $u->jenjang)) === strtoupper($selectedJenjang) && trim((string) $u->kelas) === $kelasName)
+                    ->count();
+            }
+        }
+
+        $hasSearch = $request->filled('search');
+        $siswas = collect();
+        if ($isLulusView || $selectedKelas || $hasSearch) {
+            $query = $this->applySearchFilter(User::where('role', 'siswa'))
+                ->when($isLulusView, fn ($q) => $q->where('kelas', 'Lulus'))
+                ->when(!$isLulusView && $selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
+                ->when(!$isLulusView && $selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
+                ->orderBy('name', 'asc');
+            $siswas = $query->get();
+        }
+
+        $totalSiswa = $allSiswas->count();
+
+        return view('admin.users.siswas', compact(
+            'jenjangStructure',
+            'selectedJenjang',
+            'selectedKelas',
+            'isLulusView',
+            'jenjangCounts',
+            'lulusCount',
+            'kelasCounts',
+            'siswas',
+            'hasSearch',
             'totalSiswa'
         ));
     }
@@ -117,7 +182,7 @@ class AdminUserController extends Controller
             'plain_password' => $validated['password'],
         ]);
 
-        return redirect()->route('admin.users.index')
+        return redirect()->route($this->routeNameForRole($user->role))
             ->with('success', "Akun {$user->name} ({$user->role}) berhasil dibuat.");
     }
 
@@ -213,7 +278,7 @@ class AdminUserController extends Controller
 
         $user->update($data);
 
-        return redirect()->route('admin.users.index')
+        return redirect()->route($this->routeNameForRole($user->role))
             ->with('success', "Akun {$user->name} berhasil diperbarui.");
     }
 
@@ -247,7 +312,7 @@ class AdminUserController extends Controller
         $user->plain_password = $validated['new_password'];
         $user->save();
 
-        return redirect()->route('admin.users.index')
+        return redirect()->route($this->routeNameForRole($user->role))
             ->with('success', "Password akun {$user->name} berhasil direset.");
     }
 
@@ -267,48 +332,485 @@ class AdminUserController extends Controller
         }
 
         $deletedName = $user->name;
+        $deletedRole = $user->role;
         $user->delete();
 
-        return redirect()->route('admin.users.index')
+        return redirect()->route($this->routeNameForRole($deletedRole))
             ->with('success', "Akun {$deletedName} berhasil dihapus.");
     }
 
-    public function exportExcel()
+    public function exportExcel(?string $role = null)
     {
-        $users = $this->applySearchFilter(User::whereIn('role', ['guru', 'siswa']))
+        $roles = in_array($role, ['guru', 'siswa'], true) ? [$role] : ['guru', 'siswa'];
+        [$selectedJenjang, $selectedKelas] = $role === 'siswa' ? $this->resolveSiswaExportFilter() : [null, null];
+
+        $query = $this->applySearchFilter(User::whereIn('role', $roles))
+            ->when($selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
+            ->when($selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
+            ->orderBy('name', 'asc');
+
+        $users = $query->get();
+
+        $gurus = $users->where('role', 'guru')->values();
+        $siswaByJenjang = $this->groupSiswaByJenjangAndClass($users->where('role', 'siswa'));
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
+
+        if ($role === 'guru') {
+            $sheet->setTitle('Akun Guru MIC');
+            $this->populateGuruExcelSheet($sheet, $gurus);
+            $filename = 'rekap-akun-guru-mic-' . now()->format('Ymd_His') . '.xlsx';
+        } elseif ($role === 'siswa') {
+            $siswaSections = $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas);
+            $this->populateSiswaMultiSheetExcel($spreadsheet, $siswaSections);
+            $slug = $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas);
+            $filename = "rekap-akun-siswa{$slug}-mic-" . now()->format('Ymd_His') . '.xlsx';
+        } else {
+            $sheet->setTitle('Daftar Akun MIC');
+            $siswaGrouped = $this->sortGroupedByStandardClass(
+                $users->where('role', 'siswa')->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
+            );
+            $this->populateCombinedExcelSheet($sheet, $gurus, $siswaGrouped);
+            $filename = 'rekap-akun-mic-' . now()->format('Ymd_His') . '.xlsx';
+        }
+
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+        ]);
+    }
+
+    public function exportPdf(?string $role = null)
+    {
+        $roles = in_array($role, ['guru', 'siswa'], true) ? [$role] : ['guru', 'siswa'];
+        [$selectedJenjang, $selectedKelas] = $role === 'siswa' ? $this->resolveSiswaExportFilter() : [null, null];
+
+        $users = $this->applySearchFilter(User::whereIn('role', $roles))
+            ->when($selectedJenjang, fn ($q) => $q->where('jenjang', $selectedJenjang))
+            ->when($selectedKelas, fn ($q) => $q->where('kelas', $selectedKelas))
             ->orderBy('name', 'asc')
             ->get();
 
         $gurus = $users->where('role', 'guru')->values();
+        $siswaByJenjang = $this->groupSiswaByJenjangAndClass($users->where('role', 'siswa'));
         $siswaGrouped = $this->sortGroupedByStandardClass(
             $users->where('role', 'siswa')->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
         );
 
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Daftar Akun MIC');
+        $exportRole = $role;
+        $exportScopeLabel = $role === 'siswa' ? $this->buildSiswaExportScopeLabel($selectedJenjang, $selectedKelas) : null;
+        $siswaSections = $role === 'siswa'
+            ? $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas)
+            : collect();
 
-        $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
-        $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
+        $html = view('admin.users.export-pdf', compact(
+            'users',
+            'gurus',
+            'siswaGrouped',
+            'siswaByJenjang',
+            'siswaSections',
+            'exportRole',
+            'exportScopeLabel'
+        ))->render();
 
-        // Judul Dokumen
-        $sheet->mergeCells('A1:I1');
-        $sheet->setCellValue('A1', 'REKAPITULASI AKUN PENGGUNA (GURU & SISWA)');
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('defaultFont', 'DejaVu Sans');
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+        $pdf = $dompdf->output();
+
+        $prefix = match ($role) {
+            'guru' => 'rekap-akun-guru-mic-',
+            'siswa' => 'rekap-akun-siswa' . $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas) . '-mic-',
+            default => 'rekap-akun-mic-',
+        };
+
+        return response($pdf, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $prefix . now()->format('Ymd_His') . '.pdf"',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
+        ]);
+    }
+
+    private function resolveSiswaExportFilter(): array
+    {
+        $jenjangStructure = [
+            'MTs' => Exam::CLASSES_MTS,
+            'MA'  => Exam::CLASSES_MA,
+        ];
+
+        $rawJenjang = strtoupper(trim((string) request('jenjang', '')));
+        $selectedJenjang = match ($rawJenjang) {
+            'MTS' => 'MTs',
+            'MA'  => 'MA',
+            default => null,
+        };
+
+        $rawKelas = trim((string) request('kelas', ''));
+        $selectedKelas = null;
+        if ($selectedJenjang && in_array($rawKelas, $jenjangStructure[$selectedJenjang], true)) {
+            $selectedKelas = $rawKelas;
+        } elseif (!$selectedJenjang && in_array($rawKelas, Exam::getAllClasses(), true)) {
+            $selectedKelas = $rawKelas;
+        }
+
+        return [$selectedJenjang, $selectedKelas];
+    }
+
+    private function buildSiswaExportScopeLabel(?string $jenjang, ?string $kelas): ?string
+    {
+        if ($jenjang && $kelas) {
+            return "Jenjang {$jenjang} — {$kelas}";
+        }
+        if ($jenjang) {
+            return "Jenjang {$jenjang}";
+        }
+        if ($kelas) {
+            return $kelas;
+        }
+        return null;
+    }
+
+    private function buildSiswaExportFilenameSlug(?string $jenjang, ?string $kelas): string
+    {
+        $parts = array_filter([
+            $jenjang ? Str::slug($jenjang) : null,
+            $kelas ? Str::slug($kelas) : null,
+        ]);
+
+        return $parts ? '-' . implode('-', $parts) : '';
+    }
+
+    private function buildSiswaExportSections($siswas, ?string $selectedJenjang, ?string $selectedKelas)
+    {
+        $jenjangStructure = [
+            'MTs' => Exam::CLASSES_MTS,
+            'MA'  => Exam::CLASSES_MA,
+        ];
+
+        $targetJenjangs = $selectedJenjang ? [$selectedJenjang] : ['MTs', 'MA'];
+        $sections = collect();
+
+        foreach ($targetJenjangs as $jenjangName) {
+            $classes = $jenjangStructure[$jenjangName] ?? [];
+            if ($selectedKelas && in_array($selectedKelas, $classes, true)) {
+                $classes = [$selectedKelas];
+            }
+
+            foreach ($classes as $kelasName) {
+                $matched = $siswas->filter(function ($u) use ($jenjangName, $kelasName) {
+                    return strtoupper(trim((string) $u->jenjang)) === strtoupper($jenjangName)
+                        && trim((string) $u->kelas) === $kelasName;
+                })->values();
+
+                $sections->push([
+                    'jenjang'  => $jenjangName,
+                    'kelas'    => $kelasName,
+                    'label'    => "{$jenjangName} - {$kelasName}",
+                    'students' => $matched,
+                ]);
+            }
+        }
+
+        return $sections;
+    }
+
+    private function populateSiswaMultiSheetExcel(Spreadsheet $spreadsheet, $siswaSections): void
+    {
+        $styles = $this->excelStyles();
+        $headers = [
+            'A' => 'No',
+            'B' => 'No. Peserta',
+            'C' => 'Nama Lengkap',
+            'D' => 'NIS',
+            'E' => 'Jenjang',
+            'F' => 'Kelas',
+            'G' => 'Role',
+            'H' => 'Password',
+            'I' => 'Email',
+        ];
+
+        foreach ($siswaSections->values() as $idx => $section) {
+            $sheet = $idx === 0 ? $spreadsheet->getActiveSheet() : $spreadsheet->createSheet();
+            $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+            $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
+            $sheet->setTitle(mb_substr($section['label'], 0, 31));
+
+            $this->applyExcelHeaderBlock($sheet, 'I', 'REKAPITULASI AKUN SISWA (' . strtoupper($section['label']) . ')');
+
+            foreach ($headers as $col => $title) {
+                $sheet->setCellValue($col . '5', $title);
+            }
+            $sheet->getStyle('A5:I5')->applyFromArray($styles['header']);
+            $sheet->getRowDimension(5)->setRowHeight(24);
+
+            $row = 6;
+            $no = 1;
+            $students = $section['students'];
+
+            if ($students->isEmpty()) {
+                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->setCellValue("A{$row}", 'Belum ada siswa pada kelas ini.');
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
+                $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("A{$row}")->getFont()->setItalic(true);
+                $row++;
+            } else {
+                foreach ($students as $siswa) {
+                    $sheet->setCellValue("A{$row}", $no++);
+                    $sheet->setCellValueExplicit("B{$row}", (string) ($siswa->participant_number ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("C{$row}", $siswa->name);
+                    $sheet->setCellValueExplicit("D{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("E{$row}", $siswa->jenjang ?? '-');
+                    $sheet->setCellValue("F{$row}", $siswa->kelas ?? '-');
+                    $sheet->setCellValue("G{$row}", 'siswa');
+                    $sheet->setCellValueExplicit("H{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("I{$row}", $siswa->email);
+
+                    $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
+                    $sheet->getStyle("A{$row}:B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("B{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $sheet->getStyle("E{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("H{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $row++;
+                }
+            }
+
+            $sheet->mergeCells("A{$row}:G{$row}");
+            $sheet->setCellValue("A{$row}", "Total Akun {$section['label']}");
+            $sheet->mergeCells("H{$row}:I{$row}");
+            $sheet->setCellValue("H{$row}", $students->count() . ' Akun Siswa');
+            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['summary']);
+            $sheet->getStyle("H{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            foreach (range('A', 'I') as $col) {
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+    }
+
+    private function groupSiswaByJenjangAndClass($siswas)
+    {
+        $jenjangOrder = ['MTs' => 1, 'MA' => 2];
+
+        return $siswas
+            ->groupBy(fn ($u) => $u->jenjang ?: 'Belum Ditentukan')
+            ->sortKeysUsing(function ($a, $b) use ($jenjangOrder) {
+                $ra = $jenjangOrder[$a] ?? 99;
+                $rb = $jenjangOrder[$b] ?? 99;
+                return $ra !== $rb ? ($ra <=> $rb) : strnatcasecmp((string) $a, (string) $b);
+            })
+            ->map(function ($items) {
+                return $this->sortGroupedByStandardClass(
+                    $items->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
+                );
+            });
+    }
+
+    private function applyExcelHeaderBlock($sheet, string $lastCol, string $title): void
+    {
+        $sheet->mergeCells("A1:{$lastCol}1");
+        $sheet->setCellValue('A1', $title);
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('174D3A');
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-        $sheet->mergeCells('A2:I2');
+        $sheet->mergeCells("A2:{$lastCol}2");
         $sheet->setCellValue('A2', 'Pondok Pesantren MIC Samarinda');
-        $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('475569');
+        $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('27352F');
         $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-        $sheet->mergeCells('A3:I3');
+        $sheet->mergeCells("A3:{$lastCol}3");
         $sheet->setCellValue('A3', 'Dicetak: ' . now()->translatedFormat('d F Y H:i'));
-        $sheet->getStyle('A3')->getFont()->setSize(9)->getColor()->setRGB('64748B');
+        $sheet->getStyle('A3')->getFont()->setSize(9)->getColor()->setRGB('27352F');
         $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+    }
 
-        // Header Kolom (A sampai I)
-        $headerRow = 5;
+    private function excelStyles(): array
+    {
+        return [
+            'header' => [
+                'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 10],
+                'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '174D3A']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+                'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'DCE8DF']]],
+            ],
+            'section' => [
+                'font'    => ['bold' => true, 'color' => ['rgb' => '27352F'], 'size' => 10],
+                'fill'    => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DCE8DF']],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'C6A45B']]],
+            ],
+            'sub_banner' => [
+                'font'    => ['bold' => true, 'color' => ['rgb' => '27352F'], 'size' => 10],
+                'fill'    => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F7F5ED']],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'DCE8DF']]],
+            ],
+            'data' => [
+                'font'      => ['color' => ['rgb' => '27352F'], 'size' => 10],
+                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+                'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'DCE8DF']]],
+            ],
+            'summary' => [
+                'font'      => ['bold' => true, 'color' => ['rgb' => '27352F']],
+                'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DCE8DF']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+                'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'C6A45B']]],
+            ],
+        ];
+    }
+
+    private function populateGuruExcelSheet($sheet, $gurus): void
+    {
+        $this->applyExcelHeaderBlock($sheet, 'G', 'REKAPITULASI AKUN GURU');
+        $styles = $this->excelStyles();
+
+        $headers = [
+            'A' => 'No',
+            'B' => 'Nama Lengkap',
+            'C' => 'NIP',
+            'D' => 'Kelas Ajar',
+            'E' => 'Role',
+            'F' => 'Password',
+            'G' => 'Email',
+        ];
+        foreach ($headers as $col => $title) {
+            $sheet->setCellValue($col . '5', $title);
+        }
+        $sheet->getStyle('A5:G5')->applyFromArray($styles['header']);
+        $sheet->getRowDimension(5)->setRowHeight(24);
+
+        $row = 6;
+        $no = 1;
+        foreach ($gurus as $guru) {
+            $taught = is_array($guru->taught_classes) && count($guru->taught_classes) > 0
+                ? implode(', ', Exam::normalizeClassList($guru->taught_classes))
+                : '-';
+
+            $sheet->setCellValue("A{$row}", $no++);
+            $sheet->setCellValue("B{$row}", $guru->name);
+            $sheet->setCellValueExplicit("C{$row}", (string) ($guru->nip ?? '-'), DataType::TYPE_STRING);
+            $sheet->setCellValue("D{$row}", $taught);
+            $sheet->setCellValue("E{$row}", 'guru');
+            $sheet->setCellValueExplicit("F{$row}", (string) ($guru->plain_password ?? '-'), DataType::TYPE_STRING);
+            $sheet->setCellValue("G{$row}", $guru->email);
+
+            $sheet->getStyle("A{$row}:G{$row}")->applyFromArray($styles['data']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("F{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+            $row++;
+        }
+
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("A{$row}", 'Total Akun Guru');
+        $sheet->mergeCells("F{$row}:G{$row}");
+        $sheet->setCellValue("F{$row}", $gurus->count() . ' Akun Guru');
+        $sheet->getStyle("A{$row}:G{$row}")->applyFromArray($styles['summary']);
+        $sheet->getStyle("F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        foreach (range('A', 'G') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+    }
+
+    private function populateSiswaExcelSheet($sheet, $siswaByJenjang, ?string $scopeLabel = null): void
+    {
+        $title = $scopeLabel
+            ? 'REKAPITULASI AKUN SISWA (' . strtoupper($scopeLabel) . ')'
+            : 'REKAPITULASI AKUN SISWA';
+        $this->applyExcelHeaderBlock($sheet, 'H', $title);
+        $styles = $this->excelStyles();
+
+        $headers = [
+            'A' => 'No',
+            'B' => 'Nama Lengkap',
+            'C' => 'NIS',
+            'D' => 'Jenjang',
+            'E' => 'Kelas',
+            'F' => 'Role',
+            'G' => 'Password',
+            'H' => 'Email',
+        ];
+        foreach ($headers as $col => $title) {
+            $sheet->setCellValue($col . '5', $title);
+        }
+        $sheet->getStyle('A5:H5')->applyFromArray($styles['header']);
+        $sheet->getRowDimension(5)->setRowHeight(24);
+
+        $row = 6;
+        $no = 1;
+        $totalSiswa = 0;
+
+        foreach ($siswaByJenjang as $jenjangName => $kelasGroups) {
+            $jenjangCount = $kelasGroups->sum(fn ($list) => $list->count());
+            $totalSiswa += $jenjangCount;
+
+            $sheet->mergeCells("A{$row}:H{$row}");
+            $sheet->setCellValue("A{$row}", "JENJANG {$jenjangName} ({$jenjangCount} SISWA)");
+            $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['section']);
+            $row++;
+
+            foreach ($kelasGroups as $kelasName => $siswaList) {
+                $sheet->mergeCells("A{$row}:H{$row}");
+                $sheet->setCellValue("A{$row}", "{$jenjangName} - {$kelasName} ({$siswaList->count()} Siswa)");
+                $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['sub_banner']);
+                $row++;
+
+                foreach ($siswaList as $siswa) {
+                    $sheet->setCellValue("A{$row}", $no++);
+                    $sheet->setCellValue("B{$row}", $siswa->name);
+                    $sheet->setCellValueExplicit("C{$row}", (string) ($siswa->nis ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("D{$row}", $siswa->jenjang ?? '-');
+                    $sheet->setCellValue("E{$row}", $siswa->kelas ?? '-');
+                    $sheet->setCellValue("F{$row}", 'siswa');
+                    $sheet->setCellValueExplicit("G{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
+                    $sheet->setCellValue("H{$row}", $siswa->email);
+
+                    $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['data']);
+                    $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("D{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("G{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
+                    $row++;
+                }
+            }
+        }
+
+        if ($totalSiswa === 0) {
+            $sheet->mergeCells("A{$row}:H{$row}");
+            $sheet->setCellValue("A{$row}", 'Belum ada akun siswa pada kategori ini.');
+            $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['data']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $sheet->mergeCells("A{$row}:F{$row}");
+        $sheet->setCellValue("A{$row}", 'Total Akun Siswa');
+        $sheet->mergeCells("G{$row}:H{$row}");
+        $sheet->setCellValue("G{$row}", $totalSiswa . ' Akun Siswa');
+        $sheet->getStyle("A{$row}:H{$row}")->applyFromArray($styles['summary']);
+        $sheet->getStyle("G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        foreach (range('A', 'H') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+    }
+
+    private function populateCombinedExcelSheet($sheet, $gurus, $siswaGrouped): void
+    {
+        $this->applyExcelHeaderBlock($sheet, 'I', 'REKAPITULASI AKUN PENGGUNA (GURU & SISWA)');
+        $styles = $this->excelStyles();
+
         $headers = [
             'A' => 'No',
             'B' => 'Nama Lengkap',
@@ -321,41 +823,18 @@ class AdminUserController extends Controller
             'I' => 'Email',
         ];
         foreach ($headers as $col => $title) {
-            $sheet->setCellValue($col . $headerRow, $title);
+            $sheet->setCellValue($col . '5', $title);
         }
-
-        $headerStyle = [
-            'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 10],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '174D3A']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-            'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
-        ];
-        $sheet->getStyle("A{$headerRow}:I{$headerRow}")->applyFromArray($headerStyle);
-        $sheet->getRowDimension($headerRow)->setRowHeight(24);
-
-        $sectionStyle = [
-            'font' => ['bold' => true, 'color' => ['rgb' => '174D3A'], 'size' => 10],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DCE8DF']],
-            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
-        ];
-        $classBannerStyle = [
-            'font' => ['bold' => true, 'color' => ['rgb' => '1E3A5F'], 'size' => 10],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E2EEF8']],
-            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
-        ];
-        $dataRowStyle = [
-            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
-            'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
-        ];
+        $sheet->getStyle('A5:I5')->applyFromArray($styles['header']);
+        $sheet->getRowDimension(5)->setRowHeight(24);
 
         $row = 6;
         $no = 1;
 
-        // BAGIAN 1: AKUN GURU (NIP)
         if ($gurus->isNotEmpty()) {
             $sheet->mergeCells("A{$row}:I{$row}");
             $sheet->setCellValue("A{$row}", "DAFTAR AKUN GURU ({$gurus->count()} AKUN)");
-            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($sectionStyle);
+            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['section']);
             $row++;
 
             foreach ($gurus as $guru) {
@@ -373,27 +852,26 @@ class AdminUserController extends Controller
                 $sheet->setCellValueExplicit("H{$row}", (string) ($guru->plain_password ?? '-'), DataType::TYPE_STRING);
                 $sheet->setCellValue("I{$row}", $guru->email);
 
-                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($dataRowStyle);
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
                 $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $sheet->getStyle("G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $sheet->getStyle("H{$row}")->getFont()->setBold(true);
+                $sheet->getStyle("H{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
                 $row++;
             }
         }
 
-        // BAGIAN 2: AKUN SISWA DIKELOMPOKKAN PER KELAS (KELAS 7 - KELAS 12)
+        $totalSiswa = $siswaGrouped->sum(fn ($list) => $list->count());
         if ($siswaGrouped->isNotEmpty()) {
-            $totalSiswa = $users->where('role', 'siswa')->count();
             $sheet->mergeCells("A{$row}:I{$row}");
             $sheet->setCellValue("A{$row}", "DAFTAR AKUN SISWA PER KELAS ({$totalSiswa} AKUN)");
-            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($sectionStyle);
+            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['section']);
             $row++;
 
             foreach ($siswaGrouped as $kelasName => $siswaList) {
                 $sheet->mergeCells("A{$row}:I{$row}");
                 $sheet->setCellValue("A{$row}", "{$kelasName} ({$siswaList->count()} Siswa)");
-                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($classBannerStyle);
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['sub_banner']);
                 $row++;
 
                 foreach ($siswaList as $siswa) {
@@ -407,71 +885,35 @@ class AdminUserController extends Controller
                     $sheet->setCellValueExplicit("H{$row}", (string) ($siswa->plain_password ?? '-'), DataType::TYPE_STRING);
                     $sheet->setCellValue("I{$row}", $siswa->email);
 
-                    $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($dataRowStyle);
+                    $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['data']);
                     $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                     $sheet->getStyle("E{$row}:G{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                    $sheet->getStyle("H{$row}")->getFont()->setBold(true);
+                    $sheet->getStyle("H{$row}")->getFont()->setBold(true)->getColor()->setRGB('174D3A');
                     $row++;
                 }
             }
         }
 
-        // Baris Ringkasan Total Akun (Guru + Siswa)
-        $totalExported = $gurus->count() + $users->where('role', 'siswa')->count();
+        $totalExported = $gurus->count() + $totalSiswa;
         $sheet->mergeCells("A{$row}:G{$row}");
-        $sheet->setCellValue("A{$row}", "Total Akun Guru & Siswa");
+        $sheet->setCellValue("A{$row}", 'Total Akun Guru & Siswa');
         $sheet->mergeCells("H{$row}:I{$row}");
-        $sheet->setCellValue("H{$row}", "{$totalExported} Akun ({$gurus->count()} Guru, {$users->where('role', 'siswa')->count()} Siswa)");
-        $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
-            'font'      => ['bold' => true, 'color' => ['rgb' => '174D3A']],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F1F5F9']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-            'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]],
-        ]);
+        $sheet->setCellValue("H{$row}", "{$totalExported} Akun ({$gurus->count()} Guru, {$totalSiswa} Siswa)");
+        $sheet->getStyle("A{$row}:I{$row}")->applyFromArray($styles['summary']);
         $sheet->getStyle("H{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         foreach (range('A', 'I') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
-
-        $writer = new Xlsx($spreadsheet);
-        $filename = 'rekap-akun-mic-' . now()->format('Ymd_His') . '.xlsx';
-
-        return response()->streamDownload(function () use ($writer) {
-            $writer->save('php://output');
-        }, $filename, [
-            'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-        ]);
     }
 
-    public function exportPdf()
+    private function routeNameForRole(?string $role): string
     {
-        $users = $this->applySearchFilter(User::whereIn('role', ['guru', 'siswa']))
-            ->orderBy('name', 'asc')
-            ->get();
-
-        $gurus = $users->where('role', 'guru')->values();
-        $siswaGrouped = $this->sortGroupedByStandardClass(
-            $users->where('role', 'siswa')->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
-        );
-
-        $html = view('admin.users.export-pdf', compact('users', 'gurus', 'siswaGrouped'))->render();
-
-        $options = new Options();
-        $options->set('isRemoteEnabled', true);
-        $options->set('defaultFont', 'DejaVu Sans');
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', 'landscape');
-        $dompdf->render();
-        $pdf = $dompdf->output();
-
-        return response($pdf, 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="rekap-akun-mic-' . now()->format('Ymd_His') . '.pdf"',
-            'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
-        ]);
+        return match ($role) {
+            'guru' => 'admin.users.gurus',
+            'siswa' => 'admin.users.siswas',
+            default => 'admin.users.index',
+        };
     }
 
     private function applySearchFilter($query)
@@ -482,6 +924,7 @@ class AdminUserController extends Controller
                 $sub->where('name', 'like', "%{$search}%")
                     ->orWhere('nip', 'like', "%{$search}%")
                     ->orWhere('nis', 'like', "%{$search}%")
+                    ->orWhere('participant_number', 'like', "%{$search}%")
                     ->orWhere('username', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
@@ -541,38 +984,143 @@ class AdminUserController extends Controller
         return $candidate;
     }
 
-    public function cardsPdf()
+    public function cardsPreview()
     {
-        $users = User::where('role', 'siswa')->orderBy('kelas')->orderBy('name')->get();
+        $users = User::where('role', 'siswa')
+            ->orderBy('jenjang')
+            ->orderBy('kelas')
+            ->orderBy('name')
+            ->get();
+
+        $pimpinan = \App\Models\InstitutionSetting::getPimpinan();
+
+        return view('admin.users.cards-preview', compact('users', 'pimpinan'));
+    }
+
+    public function cardsPdf(Request $request)
+    {
+        $users = User::where('role', 'siswa')
+            ->orderBy('jenjang')
+            ->orderBy('kelas')
+            ->orderBy('name')
+            ->get();
+
         $html = view('admin.users.cards', compact('users'))->render();
-        $options = new \Dompdf\Options();
+        $options = new Options();
         $options->set('isRemoteEnabled', true);
         $options->set('defaultFont', 'DejaVu Sans');
-        $dompdf = new \Dompdf\Dompdf($options);
+        $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        return $dompdf->stream('kartu-peserta-ujian.pdf', ['Attachment' => false]);
+
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => "{$disposition}; filename=\"kartu-peserta-ujian-mic.pdf\"",
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
+        ]);
     }
 
-    public function promoteForm()
+    public function promoteForm(Request $request)
     {
-        return view('admin.users.promote');
+        $jenjangClasses = [
+            'MTs' => Exam::CLASSES_MTS,
+            'MA'  => Exam::CLASSES_MA,
+        ];
+
+        $fromJenjang = $request->query('from_jenjang');
+        $fromKelas = $request->query('from_kelas');
+        $toKelas = $request->query('to_kelas');
+
+        $students = null;
+        $selectionError = null;
+
+        if ($request->filled('from_jenjang') || $request->filled('from_kelas') || $request->filled('to_kelas')) {
+            if (!in_array($fromJenjang, ['MTs', 'MA'], true)) {
+                $selectionError = 'Jenjang asal harus MTs atau MA.';
+            } elseif (!in_array($fromKelas, $jenjangClasses[$fromJenjang], true)) {
+                $selectionError = "Kelas asal tidak sesuai dengan jenjang {$fromJenjang}.";
+            } elseif (!in_array($toKelas, array_merge($jenjangClasses[$fromJenjang], ['Lulus']), true)) {
+                $selectionError = "Kelas tujuan harus berada dalam jenjang {$fromJenjang} atau Lulus (tidak boleh mencampur MTs dan MA).";
+            } elseif ($fromKelas === $toKelas) {
+                $selectionError = 'Kelas tujuan tidak boleh sama dengan kelas asal.';
+            } else {
+                $students = User::where('role', 'siswa')
+                    ->where('jenjang', $fromJenjang)
+                    ->where('kelas', $fromKelas)
+                    ->orderBy('name', 'asc')
+                    ->get();
+            }
+        }
+
+        return view('admin.users.promote', compact(
+            'jenjangClasses',
+            'fromJenjang',
+            'fromKelas',
+            'toKelas',
+            'students',
+            'selectionError'
+        ));
     }
 
     public function doPromote(Request $request)
     {
-        $request->validate([
-            'from_jenjang' => 'required',
-            'from_kelas'   => 'required',
-            'to_kelas'     => 'required',
+        $fromJenjang = $request->input('from_jenjang');
+        $allowedFrom = Exam::getClassesByJenjang($fromJenjang);
+        $allowedTo = array_merge($allowedFrom, ['Lulus']);
+
+        $validated = $request->validate([
+            'from_jenjang' => ['required', Rule::in(['MTs', 'MA'])],
+            'from_kelas'   => ['required', 'string', Rule::in($allowedFrom)],
+            'to_kelas'     => ['required', 'string', Rule::in($allowedTo), 'different:from_kelas'],
+            'decisions'    => ['required', 'array'],
+            'decisions.*'  => ['required', Rule::in(['promote', 'retain'])],
+        ], [
+            'from_jenjang.in'    => 'Jenjang asal harus MTs atau MA.',
+            'from_kelas.in'      => 'Kelas asal tidak sesuai dengan jenjang yang dipilih.',
+            'to_kelas.in'        => 'Kelas tujuan tidak boleh mencampur jenjang MTs dan MA.',
+            'to_kelas.different' => 'Kelas tujuan harus berbeda dengan kelas asal.',
+            'decisions.required' => 'Daftar keputusan siswa wajib diisi.',
         ]);
 
-        $query = User::where('role', 'siswa')->where('jenjang', $request->from_jenjang)->where('kelas', $request->from_kelas);
-        $count = $query->count();
+        $eligibleIds = User::where('role', 'siswa')
+            ->where('jenjang', $validated['from_jenjang'])
+            ->where('kelas', $validated['from_kelas'])
+            ->pluck('id')
+            ->all();
 
-        $query->update(['kelas' => $request->to_kelas]);
+        $promoteIds = [];
+        $retainIds = [];
+        foreach ($eligibleIds as $studentId) {
+            $decision = $validated['decisions'][(string) $studentId] ?? $validated['decisions'][$studentId] ?? 'retain';
+            if ($decision === 'promote') {
+                $promoteIds[] = $studentId;
+            } else {
+                $retainIds[] = $studentId;
+            }
+        }
 
-        return redirect()->route('admin.users.promote')->with('success', "Berhasil menaikkan {$count} siswa dari kelas {$request->from_kelas} ke {$request->to_kelas}.");
+        DB::transaction(function () use ($promoteIds, $validated) {
+            if (!empty($promoteIds)) {
+                User::where('role', 'siswa')
+                    ->where('jenjang', $validated['from_jenjang'])
+                    ->where('kelas', $validated['from_kelas'])
+                    ->whereIn('id', $promoteIds)
+                    ->update(['kelas' => $validated['to_kelas']]);
+            }
+        });
+
+        $promotedCount = count($promoteIds);
+        $retainedCount = count($retainIds);
+
+        return redirect()
+            ->route('admin.users.promote', [
+                'from_jenjang' => $validated['from_jenjang'],
+                'from_kelas'   => $validated['from_kelas'],
+                'to_kelas'     => $validated['to_kelas'],
+            ])
+            ->with('success', "Proses selesai: {$promotedCount} siswa naik ke {$validated['to_kelas']}, dan {$retainedCount} siswa tetap berada di {$validated['from_kelas']}.");
     }
 }

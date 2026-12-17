@@ -138,6 +138,8 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
 
         Route::get('/riwayat-ujian', [StudentDashboardController::class, 'history'])->name('student.exams.history');
         Route::get('/teman-sekelas', [StudentDashboardController::class, 'classmates'])->name('student.classmates');
+        Route::get('/kartu-peserta', [StudentDashboardController::class, 'card'])->name('student.card');
+        Route::get('/kartu-peserta/pdf', [StudentDashboardController::class, 'cardPdf'])->name('student.card.pdf');
         Route::get('/student/exams', [StudentExamController::class, 'index'])->name('student.exams.index');
         Route::get('/exams/{exam}/take', [StudentExamController::class, 'take'])->name('student.exams.take')->middleware('exam.ownership');
         Route::post('/exams/{exam}/save-answer', [StudentExamController::class, 'saveAnswer'])->name('student.exams.save_answer')->middleware('exam.ownership');
@@ -149,8 +151,14 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     // Route Khusus Admin (Hanya Manajemen & Ekspor Akun Guru/Siswa)
     Route::middleware(RoleMiddleware::class . ':admin')->group(function () {
         Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
-        Route::get('/admin/users/export/excel', [AdminUserController::class, 'exportExcel'])->name('admin.users.export.excel');
-        Route::get('/admin/users/export/pdf', [AdminUserController::class, 'exportPdf'])->name('admin.users.export.pdf');
+        Route::get('/admin/users/guru', [AdminUserController::class, 'gurus'])->name('admin.users.gurus');
+        Route::get('/admin/users/siswa', [AdminUserController::class, 'siswas'])->name('admin.users.siswas');
+        Route::get('/admin/users/export/excel/{role?}', [AdminUserController::class, 'exportExcel'])
+            ->whereIn('role', ['guru', 'siswa'])
+            ->name('admin.users.export.excel');
+        Route::get('/admin/users/export/pdf/{role?}', [AdminUserController::class, 'exportPdf'])
+            ->whereIn('role', ['guru', 'siswa'])
+            ->name('admin.users.export.pdf');
         Route::get('/admin/users/create', [AdminUserController::class, 'create'])->name('admin.users.create');
         Route::post('/admin/users', [AdminUserController::class, 'store'])->name('admin.users.store');
         Route::get('/admin/users/{user}/edit', [AdminUserController::class, 'edit'])->name('admin.users.edit');
@@ -169,6 +177,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         Route::post('/admin/users/import', [AdminUserImportController::class, 'import'])->name('admin.users.import.execute');
         Route::get('/admin/users/import/template/download', [AdminUserImportController::class, 'downloadTemplate'])->name('admin.users.import.template');
 
+        Route::get('/admin/users/cards', [AdminUserController::class, 'cardsPreview'])->name('admin.users.cards.preview');
         Route::get('/admin/users/cards/pdf', [AdminUserController::class, 'cardsPdf'])->name('admin.users.cards.pdf');
 
         Route::get('/admin/users/promote', [AdminUserController::class, 'promoteForm'])->name('admin.users.promote');

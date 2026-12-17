@@ -3,17 +3,17 @@
 @section('title', 'Edit Akun Pengguna — MIC')
 
 @section('content')
-<div class="max-w-2xl mx-auto py-6">
-    <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200/80">
-        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-            <div>
-                <h2 class="text-2xl font-bold text-pesantren-primary font-serif">Edit Akun Pengguna</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Perbarui identitas, kelas, dan pengaturan akun {{ $user->name }}.</p>
-            </div>
-            <a href="{{ route('admin.users.index') }}" class="text-xs font-bold text-slate-500 hover:text-pesantren-primary">
-                &larr; Kembali
-            </a>
-        </div>
+<div class="max-w-3xl mx-auto space-y-6 py-2">
+    @include('admin._hero', [
+        'badgeText' => 'Manajemen Akun',
+        'icon' => 'fa-solid fa-user-pen',
+        'title' => 'Edit Akun Pengguna',
+        'subtitle' => "Perbarui identitas, kelas, dan pengaturan akun {$user->name}.",
+        'backUrl' => route($user->role === 'guru' ? 'admin.users.gurus' : ($user->role === 'siswa' ? 'admin.users.siswas' : 'admin.users.index')),
+        'backLabel' => $user->role === 'guru' ? 'Kembali ke Daftar Guru' : ($user->role === 'siswa' ? 'Kembali ke Daftar Siswa' : 'Kembali ke Dashboard Admin'),
+    ])
+
+    <div class="bg-pesantren-ivory/95 rounded-3xl shadow-sm p-6 border border-pesantren-sage">
 
         @if ($errors->any())
             <div class="mb-4 p-4 bg-rose-50 border-l-4 border-rose-600 rounded-r-xl text-xs text-rose-900 space-y-1">
@@ -67,15 +67,15 @@
                 @php
                     $editedTaught = \App\Models\Exam::normalizeClassList((array) old('taught_classes', $user->taught_classes ?? []));
                 @endphp
-                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                <div class="p-4 bg-pesantren-sage/60 rounded-xl border border-pesantren-primary/20 space-y-3">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider">
                         Kelas Ajar yang Diampu
                     </label>
                     <div>
-                        <span class="text-[11px] font-bold text-emerald-800 block mb-1.5">Unit MTs</span>
+                        <span class="text-[11px] font-bold text-pesantren-primary block mb-1.5">Unit MTs</span>
                         <div class="grid grid-cols-3 gap-2">
                             @foreach(\App\Models\Exam::CLASSES_MTS as $cls)
-                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-pesantren-ivory border border-pesantren-primary/20 text-xs font-semibold text-pesantren-charcoal cursor-pointer">
                                     <input type="checkbox" name="taught_classes[]" value="{{ $cls }}" class="rounded text-pesantren-primary"
                                            {{ in_array($cls, $editedTaught, true) ? 'checked' : '' }}>
                                     <span>{{ $cls }}</span>
@@ -84,22 +84,28 @@
                         </div>
                     </div>
                     <div>
-                        <span class="text-[11px] font-bold text-amber-800 block mb-1.5">Unit MA</span>
+                        <span class="text-[11px] font-bold text-pesantren-primary block mb-1.5">Unit MA</span>
                         <div class="grid grid-cols-3 gap-2">
                             @foreach(\App\Models\Exam::CLASSES_MA as $cls)
-                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
-                                    <input type="checkbox" name="taught_classes[]" value="{{ $cls }}" class="rounded text-amber-600"
+                                <label class="inline-flex items-center gap-2 p-2 rounded-lg bg-pesantren-ivory border border-pesantren-primary/20 text-xs font-semibold text-pesantren-charcoal cursor-pointer">
+                                    <input type="checkbox" name="taught_classes[]" value="{{ $cls }}" class="rounded text-pesantren-primary"
                                            {{ in_array($cls, $editedTaught, true) ? 'checked' : '' }}>
                                     <span>{{ $cls }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
-                    @error('taught_classes.*') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    @error('taught_classes.*') <p class="text-xs text-rose-700 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
 
             <div id="siswa-fields" class="hidden space-y-3">
+                @if($user->participant_number)
+                <div class="p-3 bg-pesantren-sage/60 rounded-lg border border-pesantren-primary/20 flex items-center justify-between">
+                    <span class="text-xs font-bold text-pesantren-charcoal">Nomor Peserta Ujian</span>
+                    <span class="font-mono text-sm font-extrabold text-pesantren-primary">{{ $user->participant_number }}</span>
+                </div>
+                @endif
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">NIS Siswa *</label>
                     <input type="text" name="nis" id="edit-nis-input" value="{{ old('nis', $user->nis) }}"
@@ -148,25 +154,25 @@
                 </div>
             </div>
 
-            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <label class="block text-sm font-medium text-gray-700">Ubah Password (Opsional)</label>
-                <p class="text-xs text-gray-600">
+            <div class="p-4 bg-pesantren-sage/60 rounded-xl border border-pesantren-primary/20 space-y-2">
+                <label class="block text-sm font-semibold text-pesantren-charcoal">Ubah Password (Opsional)</label>
+                <p class="text-xs text-pesantren-charcoal/80">
                     <em>Biarkan kosong jika tidak ingin mengubah password. Jika mengisi, pastikan mengisi kedua kolom (minimal 6 karakter).</em>
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <input type="password" name="password" placeholder="Password baru"
-                           class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary bg-white">
+                           class="rounded-lg border border-pesantren-primary/30 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary bg-white text-pesantren-charcoal">
                     <input type="password" name="password_confirmation" placeholder="Konfirmasi password baru"
-                           class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary bg-white">
+                           class="rounded-lg border border-pesantren-primary/30 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary bg-white text-pesantren-charcoal">
                 </div>
-                @error('password') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                @error('password') <p class="text-xs text-rose-700 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div class="flex gap-3 pt-2">
                 <button type="submit" class="bg-pesantren-primary text-white font-bold rounded-lg px-5 py-2.5 hover:bg-pesantren-primary/90 transition">
                     Simpan Perubahan
                 </button>
-                <a href="{{ route('admin.users.index') }}" class="bg-gray-200 text-gray-700 font-semibold rounded-lg px-5 py-2.5 hover:bg-gray-300 transition">
+                <a href="{{ route('admin.users.index') }}" class="bg-pesantren-sage text-pesantren-charcoal font-semibold rounded-lg px-5 py-2.5 hover:bg-pesantren-sage/80 transition">
                     Kembali
                 </a>
             </div>

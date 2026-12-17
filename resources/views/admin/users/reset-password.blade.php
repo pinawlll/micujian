@@ -3,18 +3,26 @@
 @section('title', 'Reset Password — MIC')
 
 @section('content')
-<div class="max-w-md mx-auto py-12">
-    <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200/80">
-        <h2 class="text-2xl font-bold text-pesantren-primary font-serif mb-4">Reset Password Akun</h2>
+<div class="max-w-2xl mx-auto space-y-6 py-2">
+    @include('admin._hero', [
+        'badgeText' => 'Keamanan Akun',
+        'icon' => 'fa-solid fa-key',
+        'title' => 'Reset Password Akun',
+        'subtitle' => "Tetapkan password akses baru untuk {$user->name}.",
+        'backUrl' => route($user->role === 'guru' ? 'admin.users.gurus' : ($user->role === 'siswa' ? 'admin.users.siswas' : 'admin.users.index')),
+        'backLabel' => $user->role === 'guru' ? 'Kembali ke Daftar Guru' : ($user->role === 'siswa' ? 'Kembali ke Daftar Siswa' : 'Kembali ke Dashboard Admin'),
+    ])
 
-        <div class="mb-6 p-4 bg-gray-50 rounded-xl border border-gray-200">
-            <p class="text-xs text-gray-600">Mengubah password untuk akun:</p>
+    <div class="bg-pesantren-ivory/95 rounded-3xl shadow-sm p-6 border border-pesantren-sage">
+
+        <div class="mb-6 p-4 bg-pesantren-sage rounded-xl border border-pesantren-primary/25">
+            <p class="text-xs font-medium text-pesantren-charcoal/80">Mengubah password untuk akun:</p>
             <p class="text-xl font-bold text-pesantren-primary mt-1">{{ $user->name }}</p>
-            <p class="text-sm text-gray-600">
+            <p class="text-sm text-pesantren-charcoal mt-0.5">
                 {{ ucfirst($user->role) }} &bull;
                 {{ $user->role === 'guru' ? 'NIP: ' . ($user->nip ?? $user->username ?? '-') : 'NIS: ' . ($user->nis ?? $user->username ?? '-') }}
             </p>
-            <p class="text-sm text-gray-500 mt-1">Password saat ini: <span class="font-mono font-bold text-pesantren-primary">{{ $user->plain_password ?? '(kosong - akun lama)' }}</span></p>
+            <p class="text-sm text-pesantren-charcoal mt-1">Password saat ini: <span class="font-mono font-bold text-pesantren-primary">{{ $user->plain_password ?? '(kosong - akun lama)' }}</span></p>
         </div>
 
         @if ($errors->any())
@@ -31,24 +39,24 @@
             @csrf
 
             <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Password Baru *</label>
+                <label class="block text-sm font-semibold text-pesantren-charcoal mb-1">Password Baru *</label>
                 <input type="password" name="new_password" required minlength="6"
-                       class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary">
-                @error('new_password') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                       class="rounded-lg border border-pesantren-primary/30 bg-white text-pesantren-charcoal px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary">
+                @error('new_password') <p class="text-xs text-rose-700 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Konfirmasi Password Baru *</label>
+                <label class="block text-sm font-semibold text-pesantren-charcoal mb-1">Konfirmasi Password Baru *</label>
                 <input type="password" name="new_password_confirmation" required minlength="6"
-                       class="rounded-lg border border-gray-300 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary">
+                       class="rounded-lg border border-pesantren-primary/30 bg-white text-pesantren-charcoal px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-pesantren-primary">
             </div>
 
             <div class="flex gap-3">
-                <button type="submit" class="bg-red-600 text-white font-bold rounded-lg px-5 py-2 hover:bg-red-700 transition flex-1"
+                <button type="submit" class="bg-pesantren-gold text-pesantren-charcoal font-bold rounded-lg px-5 py-2.5 hover:bg-pesantren-gold/90 transition flex-1"
                         onclick="return confirm('Yakin ingin mereset password untuk akun ini?')">
                     Reset Password
                 </button>
-                <a href="{{ route('admin.users.index') }}" class="bg-gray-200 text-gray-700 font-semibold rounded-lg px-5 py-2 hover:bg-gray-300 transition flex-1 text-center">
+                <a href="{{ route('admin.users.index') }}" class="bg-pesantren-sage text-pesantren-charcoal font-semibold rounded-lg px-5 py-2.5 hover:bg-pesantren-sage/80 transition flex-1 text-center">
                     Batal
                 </a>
             </div>

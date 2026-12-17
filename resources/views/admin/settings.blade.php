@@ -3,61 +3,81 @@
 @section('title', 'Pengaturan Instansi - Admin')
 
 @section('content')
-<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <a href="{{ route('admin.users.index') }}" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium mb-4 inline-block">← Kembali ke Dashboard Admin</a>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Pengaturan Instansi</h1>
-    <p class="text-gray-600 dark:text-gray-400 mb-8">Kelola data Ketua Pimpinan Pondok Pesantren MIC. Data ini akan muncul secara otomatis di tanda tangan setiap cetakan PDF (Rekap Akun Admin, Kartu Peserta, Rekap Hasil Ujian Guru).</p>
+<div class="max-w-4xl mx-auto space-y-6 py-2">
+
+    @include('admin._hero', [
+        'badgeText' => 'Pengaturan Sistem',
+        'icon' => 'fa-solid fa-cog',
+        'title' => 'Pengaturan Instansi',
+        'subtitle' => 'Kelola data Ketua Pimpinan Pondok Pesantren MIC yang tampil otomatis di Kartu Peserta dan cetakan PDF.',
+    ])
 
     @if(session('success'))
-    <div class="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-        <p class="text-green-800 dark:text-green-300 font-medium">{{ session('success') }}</p>
+    <div class="p-4 bg-pesantren-sage border-l-4 border-pesantren-primary rounded-r-2xl shadow-sm">
+        <p class="text-pesantren-charcoal font-bold text-sm">{{ session('success') }}</p>
     </div>
     @endif
 
-    <form action="{{ route('admin.settings.update') }}" method="POST">
+    <form action="{{ route('admin.settings.update') }}" method="POST" class="space-y-6">
         @csrf
         @method('PUT')
 
-        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 mb-6">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Data Pimpinan</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-pesantren-ivory/95 shadow-sm rounded-3xl p-6 border border-pesantren-sage">
+            <div class="flex items-center gap-3 mb-5 pb-3 border-b border-pesantren-sage">
+                <div class="w-9 h-9 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-user-tie text-xs"></i>
+                </div>
+                <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Data Pimpinan</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Lengkap Ketua Pimpinan</label>
-                    <input type="text" name="kepala_pimpinan_nama" value="{{ old('kepala_pimpinan_nama', $pimpinan['nama'] ?? '') }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required placeholder="Ketua Pimpinan MIC">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Contoh: K.H. Ahmad Suhaimi, Lc.</p>
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Nama Lengkap Ketua Pimpinan</label>
+                    <input type="text" name="kepala_pimpinan_nama" value="{{ old('kepala_pimpinan_nama', $pimpinan['nama'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" required placeholder="Ketua Pimpinan MIC">
+                    <p class="text-xs text-pesantren-charcoal/75 mt-1">Contoh: K.H. Ahmad Suhaimi, Lc.</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gelar Akademik</label>
-                    <input type="text" name="kepala_pimpinan_gelar" value="{{ old('kepala_pimpinan_gelar', $pimpinan['gelar'] ?? '') }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" placeholder="Lc., M.Pd., dsb.">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Gelar Akademik</label>
+                    <input type="text" name="kepala_pimpinan_gelar" value="{{ old('kepala_pimpinan_gelar', $pimpinan['gelar'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" placeholder="Lc., M.Pd., dsb.">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">NIP / NIY Pimpinan</label>
-                    <input type="text" name="kepala_pimpinan_nip_niy" value="{{ old('kepala_pimpinan_nip_niy', $pimpinan['nip_niy'] ?? '') }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" placeholder="19820512 200801 1 002">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">NIP / NIY Pimpinan</label>
+                    <input type="text" name="kepala_pimpinan_nip_niy" value="{{ old('kepala_pimpinan_nip_niy', $pimpinan['nip_niy'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" placeholder="19820512 200801 1 002">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Jabatan Pimpinan</label>
-                    <input type="text" name="jabatan_pimpinan" value="{{ old('jabatan_pimpinan', $pimpinan['jabatan'] ?? '') }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" required placeholder="Ketua Pimpinan Pondok Pesantren">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Jabatan Pimpinan</label>
+                    <input type="text" name="jabatan_pimpinan" value="{{ old('jabatan_pimpinan', $pimpinan['jabatan'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" required placeholder="Ketua Pimpinan Pondok Pesantren">
                 </div>
             </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 mb-6">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Data Instansi</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-pesantren-ivory/95 shadow-sm rounded-3xl p-6 border border-pesantren-sage">
+            <div class="flex items-center gap-3 mb-5 pb-3 border-b border-pesantren-sage">
+                <div class="w-9 h-9 rounded-xl bg-pesantren-primary text-white flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-mosque text-xs"></i>
+                </div>
+                <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Data Instansi</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Instansi</label>
-                    <input type="text" name="nama_instansi" value="{{ old('nama_instansi', $pimpinan['instansi'] ?? '') }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" placeholder="Pondok Pesantren MIC Samarinda">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Nama Instansi</label>
+                    <input type="text" name="nama_instansi" value="{{ old('nama_instansi', $pimpinan['instansi'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" placeholder="Pondok Pesantren MIC Samarinda">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Alamat Instansi</label>
-                    <input type="text" name="alamat_instansi" value="{{ old('alamat_instansi', $pimpinan['alamat'] ?? '') }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" placeholder="Jl. Sultan Sulaiman, Samarinda">
+                    <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Alamat Instansi</label>
+                    <input type="text" name="alamat_instansi" value="{{ old('alamat_instansi', $pimpinan['alamat'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" placeholder="Jl. Sultan Sulaiman, Samarinda">
                 </div>
             </div>
         </div>
 
-        <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-            Simpan Pengaturan
-        </button>
+        <div class="flex flex-wrap gap-3">
+            <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-pesantren-primary text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-pesantren-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pesantren-primary shadow-sm transition">
+                <i class="fa-solid fa-floppy-disk text-xs text-pesantren-gold"></i>
+                <span>Simpan Pengaturan</span>
+            </button>
+            <a href="{{ route('admin.users.index') }}" class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 bg-pesantren-sage text-pesantren-charcoal text-xs sm:text-sm font-bold rounded-xl hover:bg-pesantren-sage/80 transition">
+                Kembali
+            </a>
+        </div>
     </form>
 </div>
 @endsection

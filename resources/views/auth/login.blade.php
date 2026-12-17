@@ -46,13 +46,16 @@
             overflow-x: hidden;
         }
 
-        /* Overlay transparan agar foto background tetap terlihat jelas */
+        /* Overlay transparan + soft blur hanya pada foto background */
         body.login-page::before {
             content: "";
-            position: absolute;
+            position: fixed;
             inset: 0;
-            background-color: rgba(247, 245, 237, 0.65);
+            background-color: rgba(247, 245, 237, 0.50);
+            backdrop-filter: blur(2.5px);
+            -webkit-backdrop-filter: blur(2.5px);
             z-index: 1;
+            pointer-events: none;
         }
 
         /* Container Running Text (Jalan dari Kanan ke Kiri) */

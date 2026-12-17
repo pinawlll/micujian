@@ -178,24 +178,8 @@
                 </div>
             </div>
 
-            <!-- Pengaturan Visibilitas Nilai Akhir Siswa -->
-            <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-start space-x-3 hover:border-pesantren-primary transition cursor-pointer">
-                <input type="checkbox" 
-                       name="show_result" 
-                       id="edit_show_result" 
-                       value="1" 
-                       {{ old('show_result', $exam->show_result ?? true) ? 'checked' : '' }} 
-                       class="w-4 h-4 mt-0.5 text-pesantren-primary border-slate-300 rounded focus:ring-pesantren-primary cursor-pointer">
-                <label for="edit_show_result" class="cursor-pointer space-y-0.5 flex-1">
-                    <span class="text-xs font-extrabold text-pesantren-charcoal block flex items-center gap-1.5">
-                        <i class="fa-solid fa-square-poll-vertical text-pesantren-primary text-sm"></i>
-                        Tampilkan Nilai Akhir ke Siswa Setelah Ujian Selesai
-                    </span>
-                    <span class="text-[11px] text-slate-500 font-medium leading-relaxed block">
-                        Jika dinonaktifkan, siswa hanya melihat konfirmasi pengumpulan ujian tanpa melihat skor angka sampai guru mengaktifkannya.
-                    </span>
-                </label>
-            </div>
+            <!-- Pengaturan Hasil Ujian -->
+            @include('exams.teacher._show_result_card', ['inputId' => 'edit_show_result'])
 
             <div class="flex items-center gap-2 pt-1">
                 <input type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $exam->is_active) ? 'checked' : '' }}
