@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Reset Password — MIC')
+@section('title', 'Reset Password')
 
 @section('content')
 <div class="max-w-2xl mx-auto space-y-6 py-2">

@@ -5,7 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Lupa & Reset Password — Ujian Berbasis Komputer Pondok Pesantren MIC</title>
+    <title>Lupa & Reset Password — MICXAM MIC Examination System</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
 
     <!-- Google Fonts: Plus Jakarta Sans, Playfair Display, & Amiri (Font Arab) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -111,12 +114,81 @@
             border: 1px solid var(--pesantren-sage);
         }
 
+        .brand-logo-badge {
+            position: relative;
+            width: 100%;
+            max-width: 290px;
+            margin: 0 auto 14px auto;
+            padding: 11px 16px;
+            border-radius: 24px;
+            background: #FBF6EA;
+            border: 1.5px solid #C9A961;
+            box-shadow: 0 8px 22px rgba(23, 77, 58, 0.14);
+            overflow: hidden;
+            isolation: isolate;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .brand-logo-badge::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow: 0 0 16px 2px rgba(201, 169, 97, 0.5);
+            opacity: 0.35;
+            pointer-events: none;
+            animation: logoLumen 4.5s ease-in-out infinite;
+            z-index: 1;
+        }
+        .brand-logo-badge::after {
+            content: "";
+            position: absolute;
+            top: -40%;
+            left: 0;
+            width: 45%;
+            height: 180%;
+            background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 246, 214, 0.8) 50%, rgba(255, 255, 255, 0) 100%);
+            transform: translateX(-160%) skewX(-18deg);
+            opacity: 0;
+            pointer-events: none;
+            animation: logoShimmer 6.5s ease-in-out infinite;
+            z-index: 3;
+        }
         .brand-logo {
-            height: 75px;
-            width: auto;
-            max-width: 100%;
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 260px;
+            height: auto;
+            max-height: 145px;
+            object-fit: contain;
             display: block;
-            margin: 0 auto 12px auto;
+            animation: logoIn 0.55s ease-out both;
+        }
+        @keyframes logoIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes logoShimmer {
+            0%, 55% { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+            58% { opacity: 0.9; }
+            88% { transform: translateX(360%) skewX(-18deg); opacity: 0.9; }
+            91%, 100% { transform: translateX(360%) skewX(-18deg); opacity: 0; }
+        }
+        @keyframes logoLumen {
+            0%, 100% { opacity: 0.35; }
+            50% { opacity: 0.8; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .brand-logo-badge::before,
+            .brand-logo-badge::after,
+            .brand-logo {
+                animation: none;
+            }
+            .brand-logo-badge::after {
+                display: none;
+            }
         }
 
         .reset-card h3 {
@@ -240,6 +312,7 @@
             margin-bottom: 18px;
         }
     </style>
+    @include('partials.auth-responsive')
 </head>
 
 <body class="forgot-page">
@@ -254,11 +327,13 @@
     <!-- Halaman Utama Card Reset Password -->
     <div class="reset-card">
 
-        <!-- Logo Resmi Pesantren MIC -->
-        <img src="{{ asset('images/logo.png') }}" alt="Logo MIC" class="brand-logo">
+        <!-- Logo Resmi MICXAM MIC Examination System -->
+        <div class="brand-logo-badge">
+            <img src="{{ asset('images/logo.png') }}" alt="Logo MICXAM" class="brand-logo">
+        </div>
 
         <h3>Atur Ulang Password</h3>
-        <p class="subtitle">Verifikasi Mandiri Identitas Akun Pesantren MIC</p>
+        <p class="subtitle">Verifikasi Mandiri Akun MICXAM MIC Examination System</p>
 
         <div class="info-box">
             <i class="fa-solid fa-circle-info text-success me-1"></i>

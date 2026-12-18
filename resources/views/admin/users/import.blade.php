@@ -9,7 +9,7 @@
         'badgeText' => 'Manajemen Akun',
         'icon' => 'fa-solid fa-file-import',
         'title' => 'Impor Akun Massal dari Excel',
-        'subtitle' => 'Daftarkan banyak akun Guru dan Siswa sekaligus menggunakan template Excel resmi MIC.',
+        'subtitle' => 'Daftarkan banyak akun Guru dan Siswa sekaligus menggunakan template Excel resmi MICXAM.',
         'actions' => '<a href="' . route('admin.users.import.template') . '" class="bg-pesantren-gold hover:bg-pesantren-gold/90 text-pesantren-charcoal font-black px-5 py-3 rounded-2xl shadow-lg transition inline-flex items-center gap-2 text-xs hover:scale-105"><i class="fa-solid fa-download"></i><span>Unduh Template (.xlsx)</span></a>',
     ])
 

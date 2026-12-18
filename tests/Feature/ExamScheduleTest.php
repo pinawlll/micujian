@@ -271,7 +271,7 @@ class ExamScheduleTest extends TestCase
 
         $response->assertOk()
             ->assertJson([
-                'status' => 'success',
+                'status' => 'warning',
                 'violation_count' => 1,
             ]);
 

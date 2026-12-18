@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rekap Nilai - {{ $exam->title }}</title>
+    <title>Rekap Nilai - {{ $exam->title }} — MICXAM MIC Examination System</title>
     @php
         // Kompatibilitas ganda: Gunakan Base64 jika file ada di server (agar aman untuk DomPDF & cetak offline),
         // atau fallback ke asset() URL untuk pratinjau browser langsung.
@@ -69,21 +69,21 @@
         <!-- Kop Surat Lembaga Pesantren / Madrasah -->
         <div class="border-b-4 border-double border-slate-800 pb-4 mb-6 text-center relative">
             <div class="flex items-center justify-center gap-4">
-                <!-- Logo Resmi Pesantren MIC -->
+                <!-- Logo Resmi MICXAM MIC Examination System -->
                 <div class="flex items-center justify-center shrink-0">
                     <img src="{{ $logoSrc }}" 
-                         alt="Logo Resmi Pesantren MIC" 
-                         class="h-16 md:h-20 w-auto object-contain"
-                         style="height: 75px; width: auto; max-width: 80px; object-fit: contain;">
+                         alt="Logo MICXAM" 
+                         class="h-14 md:h-16 w-auto object-contain"
+                         style="height: 62px; width: auto; max-width: 180px; object-fit: contain;">
                 </div>
                 <div>
                     <h2 class="text-base font-extrabold tracking-wider uppercase text-slate-700">YAYASAN PONDOK PESANTREN MODERN</h2>
-                    <h1 class="text-xl md:text-2xl font-black uppercase text-emerald-950 tracking-tight">MA'HAD ISLAMIC CENTRE (MIC)</h1>
+                    <h1 class="text-xl md:text-2xl font-black uppercase text-emerald-950 tracking-tight">MICXAM MIC Examination System</h1>
                     <p class="text-[11px] text-slate-600 font-sans mt-0.5">
                         Madrasah Tsanawiyah (MTs) &bull; Madrasah Aliyah (MA) Terakreditasi
                     </p>
                     <p class="text-[10px] text-slate-500 font-sans">
-                        Jl. Raya Pesantren No. 01, Kompleks Pendidikan Islam Terpadu &bull; Website: www.mic-ujian.sch.id
+                        Jl. Raya Pesantren No. 01, Kompleks Pendidikan Islam Terpadu &bull; MICXAM MIC Examination System
                     </p>
                 </div>
             </div>
@@ -104,7 +104,7 @@
             <div class="space-y-1">
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Nama Ujian</span><span class="font-extrabold text-slate-900">: {{ $exam->title }}</span></div>
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Mata Pelajaran</span><span class="font-bold text-slate-800">: {{ $exam->subject ?? '-' }}</span></div>
-                <div class="flex"><span class="w-32 font-bold text-slate-600">Jenjang Pendidikan</span><span class="font-bold text-slate-800">: {{ $exam->jenjang ? 'Madrasah ' . $exam->jenjang : 'Seluruh Unit (MIC)' }}</span></div>
+                <div class="flex"><span class="w-32 font-bold text-slate-600">Jenjang Pendidikan</span><span class="font-bold text-slate-800">: {{ $exam->jenjang ? 'Madrasah ' . $exam->jenjang : 'Seluruh Unit (MICXAM)' }}</span></div>
             </div>
             <div class="space-y-1">
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Guru Pengampu</span><span class="font-bold text-slate-800">: {{ $exam->teacher->name ?? Auth::user()->name }}</span></div>

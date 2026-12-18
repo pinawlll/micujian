@@ -100,7 +100,7 @@ class ExamController extends Controller
         } elseif ($jenjang === 'MTs') {
             $pageTitle = 'Daftar Ujian - Unit Madrasah Tsanawiyah (MTs)';
         } else {
-            $pageTitle = 'Daftar Ujian - Seluruh Unit (MIC)';
+            $pageTitle = 'Daftar Ujian - Seluruh Unit (MICXAM)';
         }
 
         return view('exams.index', compact('exams', 'activeExams', 'finishedExams', 'currentJenjang', 'pageTitle'));

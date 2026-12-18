@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Kartu Peserta Ujian — MIC</title>
+    <title>Kartu Peserta Ujian — MICXAM MIC Examination System</title>
     <style>
         @page {
             size: A4 portrait;
@@ -49,12 +49,12 @@
             vertical-align: middle;
         }
         .logo-cell {
-            width: 11mm;
+            width: 21mm;
             text-align: center;
         }
         .logo-box {
-            width: 9.5mm;
-            height: 9.5mm;
+            width: 19mm;
+            height: 11mm;
             background-color: #F7F5ED;
             border: 1pt solid #C6A45B;
             border-radius: 4px;
@@ -62,8 +62,9 @@
             text-align: center;
         }
         .logo-box img {
-            width: 8mm;
-            height: 8mm;
+            width: 100%;
+            height: auto;
+            display: block;
         }
         .title-cell {
             color: #FFFFFF;
@@ -86,11 +87,11 @@
         }
         .watermark-logo {
             position: absolute;
-            top: 2.5mm;
+            top: 5mm;
             left: 50%;
             margin-left: -16mm;
             width: 32mm;
-            height: 32mm;
+            height: auto;
             opacity: 0.10;
             z-index: 0;
         }
@@ -220,13 +221,13 @@
                                         <td class="logo-cell">
                                             <div class="logo-box">
                                                 @if ($logoDataUri)
-                                                    <img src="{{ $logoDataUri }}" alt="Logo MIC">
+                                                    <img src="{{ $logoDataUri }}" alt="Logo MICXAM">
                                                 @endif
                                             </div>
                                         </td>
                                         <td class="title-cell">
                                             <div class="title-main">KARTU PESERTA UJIAN</div>
-                                            <div class="title-sub">{{ $pimpinan['instansi'] ?? 'Pondok Pesantren MIC Samarinda' }}</div>
+                                            <div class="title-sub">{{ $pimpinan['instansi'] ?? 'MICXAM MIC Examination System' }}</div>
                                         </td>
                                     </tr>
                                 </table>
@@ -243,7 +244,7 @@
                                                         <img src="{{ $photoDataUri }}" alt="Foto {{ $u->name }}">
                                                     @else
                                                         <div class="photo-placeholder">
-                                                            <div class="photo-placeholder-init">{{ $initials ?: 'MIC' }}</div>
+                                                            <div class="photo-placeholder-init">{{ $initials ?: 'M' }}</div>
                                                             <div>PAS FOTO</div>
                                                         </div>
                                                     @endif
@@ -283,7 +284,7 @@
                                 </div>
 
                                 <div class="card-footer">
-                                    {{ $pimpinan['jabatan'] ?? 'Ketua Pimpinan' }}: {{ $pimpinan['nama'] ?? 'Ketua Pimpinan MIC' }}{{ !empty($pimpinan['gelar']) ? ', ' . $pimpinan['gelar'] : '' }}
+                                    {{ $pimpinan['jabatan'] ?? 'Ketua Pimpinan' }}: {{ $pimpinan['nama'] ?? 'Ketua Pimpinan' }}{{ !empty($pimpinan['gelar']) ? ', ' . $pimpinan['gelar'] : '' }}
                                     @if(!empty($pimpinan['nip_niy']))
                                         &bull; NIY/NIP: {{ $pimpinan['nip_niy'] }}
                                     @endif

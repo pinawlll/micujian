@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\ExamResumeRequest;
 use App\Models\Answer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class StudentExamController extends Controller
@@ -60,9 +62,21 @@ class StudentExamController extends Controller
             $isRemedial = str_contains($teacherStatus, 'remedial') || str_contains($teacherStatus, 'ulang');
 
             if ($isBlocked && !$isRemedial) {
-                return redirect()
-                    ->route($targetDashboard)
-                    ->with('error', 'Sesi ujian Anda telah DIKUNCI karena terdeteksi pelanggaran (berpindah tab/keluar jendela). Hubungi guru pengampu untuk pengajuan Remedial / Ujian Ulang.');
+                $latestResumeRequest = ExamResumeRequest::where('exam_id', $exam->id)
+                    ->where('student_id', $user->id)
+                    ->latest('id')
+                    ->first();
+
+                $pendingRequest = ($latestResumeRequest && $latestResumeRequest->status === ExamResumeRequest::STATUS_PENDING)
+                    ? $latestResumeRequest
+                    : null;
+
+                return view('exams.student.locked', [
+                    'exam' => $exam,
+                    'attempt' => $existingAttempt,
+                    'pendingRequest' => $pendingRequest,
+                    'targetDashboard' => $targetDashboard,
+                ]);
             }
 
             if (!$isBlocked && (
@@ -86,14 +100,14 @@ class StudentExamController extends Controller
         $waktuMulai = $exam->waktu_mulai ?? $exam->starts_at;
         if ($exam->isUpcoming() || ($waktuMulai && now()->lt($waktuMulai))) {
             $infoMulai = $waktuMulai ? $waktuMulai->format('d/m/Y H:i') : '';
-            return redirect()->route($targetDashboard)
+            return redirect()->route('dashboard')
                 ->with('error', "Ujian belum dimulai. Ujian baru dapat diakses pada {$infoMulai}.");
         }
 
         // 4. Jika waktu saat ini sudah melewati WAKTU SELESAI, ujian otomatis ditutup
         $waktuSelesai = $exam->waktu_selesai ?? $exam->ends_at;
         if ($exam->isEnded() || ($waktuSelesai && now()->gt($waktuSelesai))) {
-            return redirect()->route($targetDashboard)
+            return redirect()->route('dashboard')
                 ->with('error', 'Waktu pelaksanaan ujian telah berakhir. Ujian sudah ditutup.');
         }
 
@@ -660,6 +674,107 @@ class StudentExamController extends Controller
             'violation_count' => $newCount,
             'remaining'       => $remaining,
             'message'         => "Peringatan {$newCount}/{$maxViolations}: Anda terdeteksi keluar dari halaman ujian. Sisa kesempatan: {$remaining} kali sebelum ujian dikunci otomatis.",
+        ]);
+    }
+
+    /**
+     * Siswa mengajukan permintaan izin melanjutkan ujian yang sedang terkunci.
+     */
+    public function requestResume(Request $request, Exam $exam)
+    {
+        $user = Auth::user();
+
+        $result = DB::transaction(function () use ($exam, $user) {
+            $attempt = ExamAttempt::where('exam_id', $exam->id)
+                ->where('student_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$attempt || $attempt->status !== 'blocked') {
+                return [
+                    'ok' => false,
+                    'message' => 'Permintaan hanya dapat diajukan jika sesi ujian Anda sedang terkunci.',
+                ];
+            }
+
+            $pending = ExamResumeRequest::where('exam_id', $exam->id)
+                ->where('student_id', $user->id)
+                ->where('status', ExamResumeRequest::STATUS_PENDING)
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending) {
+                return [
+                    'ok' => true,
+                    'already_pending' => true,
+                    'request' => $pending,
+                    'message' => 'Permintaan Anda masih menunggu persetujuan guru.',
+                ];
+            }
+
+            $resumeRequest = ExamResumeRequest::create([
+                'exam_id' => $exam->id,
+                'student_id' => $user->id,
+                'status' => ExamResumeRequest::STATUS_PENDING,
+            ]);
+
+            return [
+                'ok' => true,
+                'already_pending' => false,
+                'request' => $resumeRequest,
+                'message' => 'Permintaan izin telah diajukan. Menunggu persetujuan guru.',
+            ];
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => $result['ok'],
+                'already_pending' => $result['already_pending'] ?? false,
+                'status' => isset($result['request']) ? $result['request']->status : null,
+                'message' => $result['message'],
+            ], $result['ok'] ? 200 : 422);
+        }
+
+        if (!$result['ok']) {
+            return redirect()->route('dashboard')->with('error', $result['message']);
+        }
+
+        return redirect()
+            ->route('student.exams.take', $exam->id)
+            ->with($result['already_pending'] ? 'info' : 'success', $result['message']);
+    }
+
+    /**
+     * Endpoint polling status permintaan melanjutkan ujian untuk siswa yang terkunci.
+     */
+    public function resumeStatus(Exam $exam)
+    {
+        $user = Auth::user();
+
+        $attempt = ExamAttempt::where('exam_id', $exam->id)
+            ->where('student_id', $user->id)
+            ->latest('id')
+            ->first();
+
+        if (!$attempt) {
+            abort(404);
+        }
+
+        $latestRequest = ExamResumeRequest::where('exam_id', $exam->id)
+            ->where('student_id', $user->id)
+            ->latest('id')
+            ->first();
+
+        $isBlocked = $attempt->status === 'blocked';
+        $canResume = !$isBlocked
+            && !in_array($attempt->status, ['submitted', 'completed'], true)
+            && empty($attempt->submitted_at);
+
+        return response()->json([
+            'locked' => $isBlocked,
+            'can_resume' => $canResume,
+            'request_status' => $latestRequest->status ?? null,
+            'approved_at' => $latestRequest?->approved_at?->toIso8601String(),
         ]);
     }
 

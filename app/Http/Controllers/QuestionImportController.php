@@ -85,7 +85,7 @@ class QuestionImportController extends Controller
      */
     public function downloadDocTemplate()
     {
-        $filename = 'template-soal-ujian-mic.docx';
+        $filename = 'template-soal-ujian-micxam.docx';
         $binary = QuestionParserService::generateDocxTemplate();
 
         return response($binary, 200, [

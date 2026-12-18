@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kartu Peserta Ujian — Admin MIC')
+@section('title', 'Kartu Peserta Ujian — Admin')
 
 @section('content')
 <div class="space-y-6 py-2">
@@ -23,7 +23,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-extrabold text-pesantren-charcoal font-serif">Contoh Template Kartu Peserta Ujian</h2>
-                    <p class="text-xs text-pesantren-charcoal/80">Ilustrasi tata letak kartu peserta resmi MIC (logo, watermark, foto siswa, NIS, dan data pimpinan).</p>
+                    <p class="text-xs text-pesantren-charcoal/80">Ilustrasi tata letak kartu peserta resmi MICXAM (logo, watermark, foto siswa, NIS, dan data pimpinan).</p>
                 </div>
             </div>
             <span class="px-3 py-1 rounded-full bg-pesantren-gold/25 text-pesantren-charcoal text-xs font-bold border border-pesantren-gold self-start sm:self-auto">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\ExamResumeRequest;
 use App\Models\Question;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +79,15 @@ class TeacherDashboardController extends Controller
         $jumlahPeserta = $targetExam ? ExamAttempt::where('exam_id', $targetExam->id)->count() : 0;
         $monitoringUrl = $targetExam ? route('exams.monitoring', $targetExam->id) : route('monitoring.index');
 
+        // 7. Daftar Permintaan Melanjutkan Ujian Berstatus Pending untuk Ujian Milik Guru Ini
+        $pendingResumeRequests = ExamResumeRequest::with(['student', 'exam'])
+            ->where('status', ExamResumeRequest::STATUS_PENDING)
+            ->whereHas('exam', function ($query) use ($userId) {
+                $query->where('teacher_id', $userId);
+            })
+            ->latest('id')
+            ->get();
+
         return view('dashboard.guru', compact(
             'user',
             'jumlahUjian',
@@ -86,7 +96,8 @@ class TeacherDashboardController extends Controller
             'jumlahPeserta',
             'ujianTerbaru',
             'targetExam',
-            'monitoringUrl'
+            'monitoringUrl',
+            'pendingResumeRequests'
         ));
     }
 

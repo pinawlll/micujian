@@ -106,17 +106,17 @@ class StudentMassImportTest extends TestCase
         $formats = [
             'xlsx' => [
                 'mime'     => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'filename' => 'template_impor_siswa_mic.xlsx',
+                'filename' => 'template_impor_siswa_micxam.xlsx',
                 'prefix'   => 'PK',
             ],
             'docx' => [
                 'mime'     => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'filename' => 'template_impor_siswa_mic.docx',
+                'filename' => 'template_impor_siswa_micxam.docx',
                 'prefix'   => 'PK',
             ],
             'pdf' => [
                 'mime'     => 'application/pdf',
-                'filename' => 'template_impor_siswa_mic.pdf',
+                'filename' => 'template_impor_siswa_micxam.pdf',
                 'prefix'   => '%PDF',
             ],
         ];

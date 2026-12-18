@@ -1004,7 +1004,7 @@ class StudentImportService
         }
 
         $title = self::docxParagraphXml(
-            'TEMPLATE IMPOR DATA SISWA — PONDOK PESANTREN MIC',
+            'TEMPLATE IMPOR DATA SISWA — MICXAM MIC EXAMINATION SYSTEM',
             true,
             28,
             '174D3A',
@@ -1141,7 +1141,7 @@ class StudentImportService
             . 'td { border: 1px solid #DCE8DF; padding: 7px 7px; font-size: 9px; }'
             . 'tr:nth-child(even) td { background: #F7F5ED; }'
             . '</style></head><body>'
-            . '<div class="eyebrow">Pondok Pesantren MIC</div>'
+            . '<div class="eyebrow">MICXAM MIC Examination System</div>'
             . '<h1>Template Impor Data Siswa</h1>'
             . '<p class="note">Isi data sesuai kolom di bawah. Hapus baris contoh sebelum mengunggah file. '
             . 'Jenjang: MTs/MA, Kelas: Kelas 7–12, Tanggal Lahir: YYYY-MM-DD, Jenis Kelamin: Laki-laki/Perempuan.</p>'
@@ -1164,17 +1164,17 @@ class StudentImportService
             'xlsx' => [
                 'binary'   => self::generateXlsxTemplate(),
                 'mime'     => self::XLSX_MIME,
-                'filename' => 'template_impor_siswa_mic.xlsx',
+                'filename' => 'template_impor_siswa_micxam.xlsx',
             ],
             'docx' => [
                 'binary'   => self::generateDocxTemplate(),
                 'mime'     => self::DOCX_MIME,
-                'filename' => 'template_impor_siswa_mic.docx',
+                'filename' => 'template_impor_siswa_micxam.docx',
             ],
             'pdf' => [
                 'binary'   => self::generatePdfTemplate(),
                 'mime'     => self::PDF_MIME,
-                'filename' => 'template_impor_siswa_mic.pdf',
+                'filename' => 'template_impor_siswa_micxam.pdf',
             ],
             default => throw new RuntimeException('Format template tidak didukung.'),
         };
