@@ -38,7 +38,7 @@
         <div class="relative z-10 space-y-2">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-pesantren-gold tracking-wide">
                 <i class="fa-solid fa-graduation-cap"></i>
-                <span>{{ $unitLabel ?? 'Unit Pesantren MIC' }} &bull; {{ $user->kelas ?? 'Kelas Siswa' }}</span>
+                <span>{{ $unitLabel ?? 'Unit MICXAM' }} &bull; {{ $user->kelas ?? 'Kelas Siswa' }}</span>
             </div>
             <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight font-serif">Selamat Datang, {{ $user->name }}! 👋</h1>
             <p class="text-xs text-pesantren-sage/90 font-medium max-w-2xl leading-relaxed">

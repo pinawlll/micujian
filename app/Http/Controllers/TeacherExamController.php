@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\ExamResumeRequest;
 use App\Models\Answer;
 use App\Models\Question;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -578,6 +581,75 @@ class TeacherExamController extends Controller
     }
 
     /**
+     * Menyetujui permintaan siswa untuk melanjutkan ujian yang terkunci.
+     * Hanya guru pengampu ujian (teacher_id) yang berwenang.
+     */
+    public function approveResumeRequest(Request $request, ExamResumeRequest $resumeRequest)
+    {
+        $resumeRequest->loadMissing('exam');
+
+        if (!$resumeRequest->exam || (int) $resumeRequest->exam->teacher_id !== (int) Auth::id()) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menyetujui permintaan ujian ini.');
+        }
+
+        $result = DB::transaction(function () use ($resumeRequest) {
+            $lockedRequest = ExamResumeRequest::whereKey($resumeRequest->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$lockedRequest) {
+                return ['ok' => false, 'message' => 'Permintaan tidak ditemukan.'];
+            }
+
+            if ($lockedRequest->status !== ExamResumeRequest::STATUS_PENDING) {
+                return ['ok' => true, 'already_processed' => true, 'message' => 'Permintaan ini sudah diproses sebelumnya.'];
+            }
+
+            $lockedRequest->update([
+                'status' => ExamResumeRequest::STATUS_APPROVED,
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+            ]);
+
+            $attempt = ExamAttempt::where('exam_id', $lockedRequest->exam_id)
+                ->where('student_id', $lockedRequest->student_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($attempt && $attempt->status === 'blocked') {
+                $attemptUpdate = [
+                    'status' => 'in_progress',
+                ];
+
+                if (Schema::hasColumn('exam_attempts', 'violation_count')) {
+                    $attemptUpdate['violation_count'] = 0;
+                }
+                if (Schema::hasColumn('exam_attempts', 'tab_switches_count')) {
+                    $attemptUpdate['tab_switches_count'] = 0;
+                }
+
+                $attempt->update($attemptUpdate);
+            }
+
+            return ['ok' => true, 'already_processed' => false, 'message' => 'Permintaan disetujui. Kunci ujian siswa telah dibuka.'];
+        });
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => $result['ok'],
+                'already_processed' => $result['already_processed'] ?? false,
+                'message' => $result['message'],
+            ], $result['ok'] ? 200 : 404);
+        }
+
+        if (!$result['ok']) {
+            return redirect()->back()->with('error', $result['message']);
+        }
+
+        return redirect()->back()->with('success', $result['message']);
+    }
+
+    /**
      * Export Rekap Nilai Ujian ke format Excel (.xlsx) dengan PhpSpreadsheet.
      */
     public function exportExcel(Exam $exam)
@@ -612,7 +684,7 @@ class TeacherExamController extends Controller
         $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         $sheet->mergeCells('A3:I3');
-        $sheet->setCellValue('A3', 'MADRASAH ISLAMIYAH / PESANTREN (MIC)');
+        $sheet->setCellValue('A3', 'MICXAM MIC EXAMINATION SYSTEM');
         $sheet->getStyle('A3')->getFont()->setSize(11)->setBold(true)->getColor()->setRGB('475569');
         $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
@@ -622,7 +694,7 @@ class TeacherExamController extends Controller
         $sheet->setCellValue('A6', 'Mata Pelajaran');
         $sheet->setCellValue('B6', ': ' . ($exam->subject ?? '-'));
         $sheet->setCellValue('A7', 'Jenjang Unit');
-        $sheet->setCellValue('B7', ': ' . ($exam->jenjang ? "Madrasah " . $exam->jenjang : 'Seluruh Unit (MIC)'));
+        $sheet->setCellValue('B7', ': ' . ($exam->jenjang ? "Madrasah " . $exam->jenjang : 'Seluruh Unit (MICXAM)'));
 
         $sheet->setCellValue('F5', 'Tanggal Unduh');
         $sheet->setCellValue('G5', ': ' . now()->translatedFormat('d F Y H:i'));

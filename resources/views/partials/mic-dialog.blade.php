@@ -232,11 +232,19 @@
     }
 
     @media (max-width: 480px) {
+        .mic-dialog-overlay {
+            padding: 0.75rem;
+        }
+        .mic-dialog-box {
+            max-height: calc(100dvh - 1.5rem);
+            overflow-y: auto;
+        }
         .mic-dialog-footer {
             flex-direction: column-reverse;
         }
         .mic-dialog-btn {
             width: 100%;
+            min-height: 44px;
         }
     }
 </style>

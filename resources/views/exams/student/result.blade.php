@@ -25,6 +25,12 @@
         $statusBadgeClass = $attempt->final_status_badge_class;
         $statusIcon = $attempt->final_status_icon;
         $teacherNote = trim((string) ($attempt->teacher_note ?? ''));
+
+        // Tampilkan status "Selesai" untuk hasil valid tanpa keputusan manual guru,
+        // sambil tetap mempertahankan istilah "Sah / Valid" pada rincian status.
+        $displayStatusLabel = $statusLabel === 'Sah / Valid'
+            ? 'Selesai (Sah / Valid)'
+            : $statusLabel;
     @endphp
 
     @if($showResult)
@@ -45,7 +51,7 @@
 
                 <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold border {{ $statusBadgeClass }}">
                     <i class="fa-solid {{ $statusIcon }}"></i>
-                    <span>Status: {{ $statusLabel }}</span>
+                    <span>Status: {{ $displayStatusLabel }}</span>
                 </span>
             </div>
 

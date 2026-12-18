@@ -11,12 +11,12 @@
     <!-- Card Header -->
     <div class="bg-pesantren-primary border-b-4 border-pesantren-gold px-4 py-3 flex items-center gap-3">
         <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-lg bg-pesantren-ivory border border-pesantren-gold p-1 flex items-center justify-center shrink-0">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo MIC" class="w-full h-full object-contain">
+            <div class="w-16 h-10 rounded-lg bg-pesantren-ivory border border-pesantren-gold p-1 flex items-center justify-center shrink-0">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo MICXAM" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0">
                 <h3 class="text-sm font-extrabold text-white tracking-wide leading-tight">KARTU PESERTA UJIAN</h3>
-                <p class="text-[11px] text-pesantren-sage truncate">{{ $pimpinan['instansi'] ?? 'Pondok Pesantren MIC Samarinda' }}</p>
+                <p class="text-[11px] text-pesantren-sage truncate">{{ $pimpinan['instansi'] ?? 'MICXAM MIC Examination System' }}</p>
             </div>
         </div>
     </div>
@@ -75,7 +75,7 @@
 
     <!-- Card Footer -->
     <div class="bg-pesantren-sage border-t border-pesantren-gold px-4 py-2 text-[11px] text-pesantren-charcoal text-center">
-        {{ $pimpinan['jabatan'] ?? 'Ketua Pimpinan' }}: {{ $pimpinan['nama'] ?? 'Ketua Pimpinan MIC' }}{{ !empty($pimpinan['gelar']) ? ', ' . $pimpinan['gelar'] : '' }}
+        {{ $pimpinan['jabatan'] ?? 'Ketua Pimpinan' }}: {{ $pimpinan['nama'] ?? 'Ketua Pimpinan' }}{{ !empty($pimpinan['gelar']) ? ', ' . $pimpinan['gelar'] : '' }}
         @if(!empty($pimpinan['nip_niy']))
             &bull; NIY/NIP: {{ $pimpinan['nip_niy'] }}
         @endif

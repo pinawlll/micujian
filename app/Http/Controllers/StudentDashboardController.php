@@ -283,10 +283,6 @@ class StudentDashboardController extends Controller
         // d. Ditujukan untuk jenjang & kelas siswa
         // e. BELUM dikerjakan/diserahkan oleh siswa ini (tidak berstatus submitted/completed)
         $ujianTersediaQuery = Exam::where('is_active', true)
-            ->where(function ($query) use ($kolomMulai, $now) {
-                $query->whereNull($kolomMulai)
-                      ->orWhere($kolomMulai, '<=', $now);
-            })
             ->where(function ($query) use ($kolomSelesai, $now) {
                 $query->whereNull($kolomSelesai)
                       ->orWhere($kolomSelesai, '>=', $now);
@@ -320,7 +316,7 @@ class StudentDashboardController extends Controller
         $nilaiRataRata = $visibleCompletedAttempts->count() > 0 ? (float) $visibleCompletedAttempts->avg('score') : 0.0;
 
         $pageTitle = 'Dashboard Siswa';
-        $unitLabel = 'Unit Pesantren MIC';
+        $unitLabel = 'Unit MICXAM';
         if ($jenjang === 'MA') {
             $pageTitle = 'Dashboard Siswa - Unit Madrasah Aliyah (MA)';
             $unitLabel = 'Unit Madrasah Aliyah (MA)';

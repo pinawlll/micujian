@@ -412,28 +412,28 @@ class AdminUserController extends Controller
         $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
 
         if ($role === 'guru') {
-            $sheet->setTitle('Akun Guru MIC');
+            $sheet->setTitle('Akun Guru MICXAM');
             $this->populateGuruExcelSheet($sheet, $gurus);
-            $filename = 'rekap-akun-guru-mic-' . now()->format('Ymd_His') . '.xlsx';
+            $filename = 'rekap-akun-guru-micxam-' . now()->format('Ymd_His') . '.xlsx';
         } elseif ($role === 'siswa') {
             if ($isLulusExport) {
                 $lulusSections = $this->buildSiswaLulusExportSections($users->where('role', 'siswa'), $lulusJenjang);
                 $this->populateSiswaLulusMultiSheetExcel($spreadsheet, $lulusSections);
                 $slug = $lulusJenjang ? '-lulus-' . Str::slug($lulusJenjang) : '-lulus';
-                $filename = "rekap-akun-siswa{$slug}-mic-" . now()->format('Ymd_His') . '.xlsx';
+                $filename = "rekap-akun-siswa{$slug}-micxam-" . now()->format('Ymd_His') . '.xlsx';
             } else {
                 $siswaSections = $this->buildSiswaExportSections($users->where('role', 'siswa'), $selectedJenjang, $selectedKelas);
                 $this->populateSiswaMultiSheetExcel($spreadsheet, $siswaSections);
                 $slug = $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas);
-                $filename = "rekap-akun-siswa{$slug}-mic-" . now()->format('Ymd_His') . '.xlsx';
+                $filename = "rekap-akun-siswa{$slug}-micxam-" . now()->format('Ymd_His') . '.xlsx';
             }
         } else {
-            $sheet->setTitle('Daftar Akun MIC');
+            $sheet->setTitle('Daftar Akun MICXAM');
             $siswaGrouped = $this->sortGroupedByStandardClass(
                 $users->where('role', 'siswa')->groupBy(fn ($u) => $u->kelas ?: 'Belum Ditentukan')
             );
             $this->populateCombinedExcelSheet($sheet, $gurus, $siswaGrouped);
-            $filename = 'rekap-akun-mic-' . now()->format('Ymd_His') . '.xlsx';
+            $filename = 'rekap-akun-micxam-' . now()->format('Ymd_His') . '.xlsx';
         }
 
         $writer = new Xlsx($spreadsheet);
@@ -501,9 +501,9 @@ class AdminUserController extends Controller
 
         $lulusSlug = $lulusJenjang ? '-lulus-' . Str::slug($lulusJenjang) : '-lulus';
         $prefix = match ($role) {
-            'guru' => 'rekap-akun-guru-mic-',
-            'siswa' => 'rekap-akun-siswa' . ($isLulusExport ? $lulusSlug : $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas)) . '-mic-',
-            default => 'rekap-akun-mic-',
+            'guru' => 'rekap-akun-guru-micxam-',
+            'siswa' => 'rekap-akun-siswa' . ($isLulusExport ? $lulusSlug : $this->buildSiswaExportFilenameSlug($selectedJenjang, $selectedKelas)) . '-micxam-',
+            default => 'rekap-akun-micxam-',
         };
 
         return response($pdf, 200, [
@@ -800,7 +800,7 @@ class AdminUserController extends Controller
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         $sheet->mergeCells("A2:{$lastCol}2");
-        $sheet->setCellValue('A2', 'Pondok Pesantren MIC Samarinda');
+        $sheet->setCellValue('A2', 'MICXAM MIC Examination System');
         $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('27352F');
         $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
@@ -1220,7 +1220,7 @@ class AdminUserController extends Controller
 
         return response($dompdf->output(), 200, [
             'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => "{$disposition}; filename=\"kartu-peserta-ujian-mic.pdf\"",
+            'Content-Disposition' => "{$disposition}; filename=\"kartu-peserta-ujian-micxam.pdf\"",
             'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
         ]);
     }

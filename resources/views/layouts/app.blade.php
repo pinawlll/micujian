@@ -10,7 +10,14 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="Sat, 01 Jan 1990 00:00:00 GMT">
 
-    <title>@yield('title', 'Ujian Berbasis Komputer') — {{ config('app.name', 'Pondok Pesantren MIC') }}</title>
+    @php
+        $pageTitle = trim($__env->yieldContent('title'));
+        $appName = config('app.name', 'MICXAM MIC Examination System');
+    @endphp
+    <title>{{ $pageTitle !== '' ? $pageTitle . ' — ' . $appName : $appName }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -83,6 +90,9 @@
             --mic-ivory: #F7F5ED;
             --mic-sage: #DCE8DF;
             --mic-charcoal: #27352F;
+            --mic-touch-target: 44px;
+            --mic-mobile-gap: 0.75rem;
+            --mic-input-font: 16px;
         }
 
         /* Background Halaman */
@@ -132,6 +142,149 @@
         .glow-orb {
             animation: pulseGlow 8s ease-in-out infinite;
         }
+
+        /* Kartu logo MIC di header: kontras di atas hijau + shimmer emas */
+        .mic-logo-badge {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px 15px;
+            border-radius: 22px;
+            background: #FBF6EA;
+            border: 1.5px solid #C9A961;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+            isolation: isolate;
+            transition: transform 0.2s ease;
+        }
+        .group:hover .mic-logo-badge {
+            transform: scale(1.04);
+        }
+        .mic-logo-badge::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow: 0 0 16px 2px rgba(201, 169, 97, 0.55);
+            opacity: 0.4;
+            pointer-events: none;
+            animation: micLogoLumen 4.5s ease-in-out infinite;
+            z-index: 1;
+        }
+        .mic-logo-badge::after {
+            content: "";
+            position: absolute;
+            top: -40%;
+            left: 0;
+            width: 45%;
+            height: 180%;
+            background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 246, 214, 0.8) 50%, rgba(255, 255, 255, 0) 100%);
+            transform: translateX(-160%) skewX(-18deg);
+            opacity: 0;
+            pointer-events: none;
+            animation: micLogoShimmer 6.5s ease-in-out infinite;
+            z-index: 3;
+        }
+        .mic-logo-img {
+            position: relative;
+            z-index: 2;
+            display: block;
+            height: 42px;
+            width: auto;
+            max-width: 145px;
+            object-fit: contain;
+            animation: micLogoIn 0.55s ease-out both;
+        }
+        @keyframes micLogoIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes micLogoShimmer {
+            0%, 55% { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+            58% { opacity: 0.9; }
+            88% { transform: translateX(360%) skewX(-18deg); opacity: 0.9; }
+            91%, 100% { transform: translateX(360%) skewX(-18deg); opacity: 0; }
+        }
+        @keyframes micLogoLumen {
+            0%, 100% { opacity: 0.35; }
+            50% { opacity: 0.85; }
+        }
+        @media (max-width: 640px) {
+            .mic-logo-badge {
+                padding: 5px 10px;
+                border-radius: 18px;
+            }
+            .mic-logo-img {
+                height: 34px;
+                max-width: 118px;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .mic-logo-badge,
+            .group:hover .mic-logo-badge {
+                transition: none;
+            }
+            .mic-logo-badge::before,
+            .mic-logo-badge::after,
+            .mic-logo-img {
+                animation: none;
+            }
+            .mic-logo-badge::after {
+                display: none;
+            }
+        }
+
+        /* Responsif mobile bersama untuk seluruh halaman */
+        @media (max-width: 767px) {
+            html, body {
+                max-width: 100%;
+                overflow-x: hidden;
+                overflow-x: clip;
+            }
+            main {
+                overflow-x: hidden;
+                overflow-x: clip;
+            }
+            img, svg, video, canvas {
+                max-width: 100%;
+                height: auto;
+            }
+            input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+            select,
+            textarea {
+                font-size: var(--mic-input-font) !important;
+            }
+            main button,
+            main a.btn,
+            main a.inline-flex,
+            main input[type="submit"],
+            main input[type="button"],
+            main .btn,
+            nav button,
+            nav a {
+                min-height: var(--mic-touch-target);
+            }
+            .btn-sm {
+                min-height: var(--mic-touch-target);
+            }
+            main .overflow-x-auto,
+            .overflow-x-auto {
+                max-width: 100%;
+                -webkit-overflow-scrolling: touch;
+            }
+            .fixed.inset-0 {
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .fixed.inset-0 > div {
+                max-height: calc(100dvh - (var(--mic-mobile-gap) * 2));
+                overflow-y: auto;
+            }
+            .mic-mobile-nav-link {
+                min-height: var(--mic-touch-target);
+            }
+        }
     </style>
 
     @stack('styles')
@@ -149,22 +302,18 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-20 items-center">
                 
-                <!-- Brand / Logo Pondok Pesantren MIC -->
-                <div class="flex items-center space-x-3">
-                    <a href="{{ route('dashboard') }}" class="flex items-center space-x-3 group">
-                        <!-- Logo Resmi Pesantren MIC -->
-                        <div class="w-12 h-12 bg-white rounded-2xl p-1 flex items-center justify-center shadow-md group-hover:scale-105 transition duration-200">
-                            <img src="{{ asset('images/logo.png') }}" alt="Logo MIC" class="h-full w-full object-contain">
-                        </div>
-                        <div class="flex flex-col">
-                            <span class="font-extrabold text-xl tracking-tight leading-none text-white font-serif">Pondok Pesantren MIC</span>
-                            <span class="text-[11px] text-pesantren-sage font-medium tracking-wide mt-1">Ujian Berbasis Komputer</span>
+                <!-- Brand / Logo MICXAM -->
+                <div class="flex items-center">
+                    <a href="{{ route('dashboard') }}" class="flex items-center group">
+                        <div class="mic-logo-badge">
+                            <img src="{{ asset('images/logo.png') }}" alt="Logo MICXAM" class="mic-logo-img">
                         </div>
                     </a>
                 </div>
 
                 @auth
-                <div class="flex items-center space-x-2 md:space-x-4">
+                <div class="flex items-center gap-2 lg:gap-4">
+                    <div class="hidden lg:flex items-center space-x-2 lg:space-x-4">
                     @if(Auth::user()->role === 'guru')
                     <!-- Unit Switcher Navigasi Guru (Semua, MA, MTs) -->
                     <div class="hidden sm:flex items-center gap-1 bg-black/20 backdrop-blur-md p-1 rounded-2xl border border-white/10 text-xs font-bold">
@@ -272,20 +421,29 @@
 
                     <!-- Tombol Keluar / Logout -->
                     <form method="POST" action="{{ route('logout') }}"
-                          data-mic-confirm="Apakah Anda yakin ingin keluar dari sistem ujian MIC?"
+                          data-mic-confirm="Apakah Anda yakin ingin keluar dari MICXAM MIC Examination System?"
                           data-mic-confirm-title="Konfirmasi Keluar"
                           data-mic-confirm-type="warning"
                           data-mic-confirm-ok="Ya, Keluar">
                         @csrf
-                        <button type="submit" class="bg-rose-700/80 hover:bg-rose-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition duration-150 flex items-center space-x-2 shadow-sm">
+                        <button type="submit" class="bg-rose-700/80 hover:bg-rose-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition duration-150 flex items-center justify-center gap-2 min-w-[44px] shadow-sm">
                             <i class="fa-solid fa-right-from-bracket"></i>
                             <span class="hidden md:inline">Keluar</span>
                         </button>
                     </form>
+                    </div>
+
+                    <button type="button" id="mic-mobile-nav-toggle"
+                            class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white transition"
+                            aria-controls="mic-mobile-nav" aria-expanded="false" aria-label="Buka menu navigasi">
+                        <i class="fa-solid fa-bars text-base" id="mic-mobile-nav-icon"></i>
+                    </button>
                 </div>
                 @endauth
             </div>
         </div>
+
+        @include('partials.mobile-nav')
     </nav>
 
     <!-- Main Content Container -->
@@ -350,7 +508,7 @@
     <footer class="bg-pesantren-charcoal/95 text-white border-t-4 border-pesantren-gold py-6 text-center text-xs mt-auto z-10">
         <div class="max-w-7xl mx-auto px-4 space-y-2">
             <p class="font-arabic text-base text-pesantren-gold mb-1">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-            <p class="font-medium text-pesantren-sage">&copy; {{ date('Y') }} Pondok Pesantren MIC Samarinda — Pendidikan Islam yang Unggul & Berkarakter.</p>
+            <p class="font-medium text-pesantren-sage">&copy; {{ date('Y') }} MICXAM MIC Examination System — Pendidikan Islam yang Unggul & Berkarakter.</p>
         </div>
     </footer>
 

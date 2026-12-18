@@ -162,13 +162,13 @@ TEXT;
         $responseDoc = $this->actingAs($this->guru)->get(route('questions.template.document'));
         $responseDoc->assertStatus(200);
         $responseDoc->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-        $responseDoc->assertHeader('Content-Disposition', 'attachment; filename="template-soal-ujian-mic.docx"');
+        $responseDoc->assertHeader('Content-Disposition', 'attachment; filename="template-soal-ujian-micxam.docx"');
 
         $docxBytes = $responseDoc->getContent();
         $this->assertNotEmpty($docxBytes);
         $this->assertStringStartsWith('PK', $docxBytes);
 
-        $uploadedDocx = UploadedFile::fake()->createWithContent('template-soal-ujian-mic.docx', $docxBytes);
+        $uploadedDocx = UploadedFile::fake()->createWithContent('template-soal-ujian-micxam.docx', $docxBytes);
 
         $importResponse = $this->actingAs($this->guru)->post(route('questions.import', $this->exam->id), [
             'import_method' => 'document',

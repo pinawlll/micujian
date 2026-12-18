@@ -21,6 +21,8 @@ class Question extends Model
         'option_d',
         'option_e',
         'correct_answer',
+        'keywords',
+        'points',
         'essay_rubric',
         'accepted_variations',
         'order',

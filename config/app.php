@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Pondok Pesantren MIC'),
+    'name' => env('APP_NAME', 'MICXAM MIC Examination System'),
 
     /*
     |--------------------------------------------------------------------------

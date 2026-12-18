@@ -41,6 +41,11 @@ class EnsureExamAttemptOwnership
             }
 
             if ($attempt->status === 'blocked') {
+                // Izinkan siswa membuka halaman terkunci (GET take) agar dapat mengajukan izin melanjutkan ujian.
+                if ($request->isMethod('get') && $request->routeIs('student.exams.take') && !$request->ajax() && !$request->wantsJson()) {
+                    return $next($request);
+                }
+
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json([
                         'status' => 'blocked',

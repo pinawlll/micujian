@@ -30,7 +30,7 @@
             <div class="space-y-2 max-w-2xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-pesantren-gold">
                     <i class="fa-solid fa-clock-rotate-left"></i>
-                    <span>{{ $user->jenjang ? 'Unit ' . $user->jenjang : 'Pesantren MIC' }} &bull; {{ $user->kelas ?? 'Siswa' }}</span>
+                    <span>{{ $user->jenjang ? 'Unit ' . $user->jenjang : 'MICXAM' }} &bull; {{ $user->kelas ?? 'Siswa' }}</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold font-serif tracking-tight">
                     Riwayat Ujian Siswa

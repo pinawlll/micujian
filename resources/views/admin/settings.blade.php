@@ -9,7 +9,7 @@
         'badgeText' => 'Pengaturan Sistem',
         'icon' => 'fa-solid fa-cog',
         'title' => 'Pengaturan Instansi',
-        'subtitle' => 'Kelola data Ketua Pimpinan Pondok Pesantren MIC yang tampil otomatis di Kartu Peserta dan cetakan PDF.',
+        'subtitle' => 'Kelola data Ketua Pimpinan dan identitas instansi yang tampil otomatis di Kartu Peserta dan cetakan PDF.',
     ])
 
     @if(session('success'))
@@ -32,7 +32,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Nama Lengkap Ketua Pimpinan</label>
-                    <input type="text" name="kepala_pimpinan_nama" value="{{ old('kepala_pimpinan_nama', $pimpinan['nama'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" required placeholder="Ketua Pimpinan MIC">
+                    <input type="text" name="kepala_pimpinan_nama" value="{{ old('kepala_pimpinan_nama', $pimpinan['nama'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" required placeholder="Nama Ketua Pimpinan">
                     <p class="text-xs text-pesantren-charcoal/75 mt-1">Contoh: K.H. Ahmad Suhaimi, Lc.</p>
                 </div>
                 <div>
@@ -45,7 +45,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Jabatan Pimpinan</label>
-                    <input type="text" name="jabatan_pimpinan" value="{{ old('jabatan_pimpinan', $pimpinan['jabatan'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" required placeholder="Ketua Pimpinan Pondok Pesantren">
+                    <input type="text" name="jabatan_pimpinan" value="{{ old('jabatan_pimpinan', $pimpinan['jabatan'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" required placeholder="Ketua Pimpinan">
                 </div>
             </div>
         </div>
@@ -60,7 +60,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Nama Instansi</label>
-                    <input type="text" name="nama_instansi" value="{{ old('nama_instansi', $pimpinan['instansi'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" placeholder="Pondok Pesantren MIC Samarinda">
+                    <input type="text" name="nama_instansi" value="{{ old('nama_instansi', $pimpinan['instansi'] ?? '') }}" class="w-full px-3.5 py-2.5 border border-pesantren-primary/30 rounded-xl bg-white text-pesantren-charcoal text-sm focus:ring-2 focus:ring-pesantren-primary focus:border-pesantren-primary outline-none" placeholder="Nama Instansi">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-pesantren-charcoal uppercase tracking-wider mb-1.5">Alamat Instansi</label>

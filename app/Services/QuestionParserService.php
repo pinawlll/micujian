@@ -277,7 +277,7 @@ class QuestionParserService
         }
 
         $lines = [
-            ['text' => 'TEMPLATE PENULISAN SOAL UJIAN — PONDOK PESANTREN MIC', 'bold' => true, 'size' => 28, 'color' => '174D3A', 'spaceAfter' => 120],
+            ['text' => 'TEMPLATE PENULISAN SOAL UJIAN — MICXAM MIC EXAMINATION SYSTEM', 'bold' => true, 'size' => 28, 'color' => '174D3A', 'spaceAfter' => 120],
             ['text' => 'Petunjuk Singkat Penggunaan:', 'bold' => true, 'size' => 22, 'color' => '1E293B', 'spaceAfter' => 60],
             ['text' => '- Awali setiap butir soal dengan nomor urut diikuti titik (contoh 1., 2., 3.).', 'bold' => false, 'size' => 20, 'color' => '475569', 'spaceAfter' => 40],
             ['text' => '- Untuk Pilihan Ganda, tulis opsi A sampai D (atau sampai E), lalu tulis baris Jawaban dan huruf kunci.', 'bold' => false, 'size' => 20, 'color' => '475569', 'spaceAfter' => 40],
