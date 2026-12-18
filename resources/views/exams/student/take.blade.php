@@ -17,11 +17,49 @@
         border-color: #d97706 !important;
         font-weight: 800 !important;
     }
+
+    /* Responsif halaman ujian siswa */
+    @media (max-width: 1023px) {
+        #timer-box {
+            position: fixed;
+            right: max(0.75rem, env(safe-area-inset-right));
+            bottom: max(0.75rem, env(safe-area-inset-bottom));
+            z-index: 45;
+            pointer-events: none;
+            padding: 0.45rem 0.8rem;
+            gap: 0.6rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(23, 77, 58, 0.35);
+        }
+        #timer-box #timer {
+            font-size: 1.05rem;
+        }
+        #timer-box #timer-label {
+            font-size: 9px;
+        }
+        #exam-form {
+            padding-bottom: 5rem;
+        }
+    }
+    @media (max-width: 640px) {
+        .question-card {
+            padding: 1.15rem;
+            border-radius: 1.25rem;
+        }
+        .question-card .option-label {
+            min-height: 48px;
+            padding: 0.85rem;
+        }
+        .question-card .option-label > div {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+    }
 </style>
 @endpush
 
 @section('content')
-<div class="max-w-6xl mx-auto space-y-6 relative">
+<div class="max-w-6xl mx-auto space-y-6 relative min-w-0">
 
     <div id="warning-tab-modal"
          class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -49,9 +87,9 @@
         <input type="hidden" name="tab_switches_count" id="tab_switches_count" value="{{ (int) ($attempt->violation_count ?? $attempt->tab_switches_count ?? 0) }}">
         <input type="hidden" name="activity_log" id="activity_log" value="[]">
 
-        <div class="bg-white/95 rounded-2xl border border-slate-200/80 p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-            <div>
-                <h1 class="text-xl font-extrabold text-pesantren-charcoal font-serif">{{ $exam->title }}</h1>
+        <div class="bg-white/95 rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+            <div class="min-w-0">
+                <h1 class="text-lg sm:text-xl font-extrabold text-pesantren-charcoal font-serif break-words">{{ $exam->title }}</h1>
                 <div class="flex items-center gap-3 mt-1.5 flex-wrap">
                     <p class="text-xs text-slate-500">
                         Mata Pelajaran: <strong class="text-pesantren-primary">{{ $exam->subject }}</strong> | Total Soal: {{ $exam->questions->count() }}
@@ -73,7 +111,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-6">
+            <div class="lg:col-span-2 space-y-6 order-2 lg:order-none min-w-0">
                 @forelse($exam->questions as $index => $question)
                     @php
                         $qType = strtolower(trim((string)$question->type));
@@ -109,7 +147,7 @@
                     <div class="question-card bg-white/95 rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6 {{ $index === 0 ? '' : 'hidden' }}"
                          id="question-card-{{ $index }}">
 
-                        <div class="flex justify-between items-center pb-4 border-b border-slate-100">
+                        <div class="flex flex-wrap justify-between items-center gap-2 pb-4 border-b border-slate-100">
                             <div class="flex items-center gap-2">
                                 <span class="bg-pesantren-sage text-pesantren-primary text-xs font-black px-3.5 py-1.5 rounded-xl">Soal No. {{ $index + 1 }}</span>
                                 <span class="text-[10px] font-bold px-2.5 py-1 rounded-lg border {{ $isEssay ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-blue-50 text-blue-800 border-blue-200' }}">
@@ -122,7 +160,7 @@
                             </label>
                         </div>
 
-                        <div class="text-pesantren-charcoal text-base leading-relaxed font-bold">
+                        <div class="text-pesantren-charcoal text-base leading-relaxed font-bold break-words">
                             {!! nl2br(e(preg_replace('/\s+[0-9]+\.?$/u', '', trim($question->question ?? ($question->question_text ?? ''))))) !!}
                         </div>
 
@@ -137,7 +175,7 @@
                                         title="Klik untuk memperbesar gambar">
                                     <img src="{{ $qImageUrl }}"
                                          alt="Gambar Pendukung Soal No. {{ $index + 1 }}"
-                                         class="max-h-72 rounded-xl border border-slate-200 object-contain bg-white p-1.5 shadow-xs group-hover:border-pesantren-primary transition">
+                                         class="max-h-72 rounded-xl max-w-full h-auto border border-slate-200 object-contain bg-white p-1.5 shadow-xs group-hover:border-pesantren-primary transition">
                                     <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-pesantren-primary bg-pesantren-sage/50 px-2.5 py-1 rounded-lg border border-pesantren-primary/20">
                                         <i class="fa-solid fa-magnifying-glass-plus"></i>
                                         <span>Klik gambar untuk memperbesar</span>
@@ -154,7 +192,7 @@
                                               oninput="markAnswered({{ $index }}, this.value, {{ $question->id }})"
                                               onblur="saveAnswerAjax({{ $question->id }}, this.value)"
                                               onchange="saveAnswerAjax({{ $question->id }}, this.value)"
-                                              class="w-full text-xs p-4 rounded-2xl border border-slate-200 focus:border-pesantren-primary focus:ring-1 focus:ring-pesantren-primary outline-none bg-slate-50/50 leading-relaxed font-medium">{{ $savedAnsVal }}</textarea>
+                                              class="w-full text-base sm:text-xs p-4 rounded-2xl border border-slate-200 focus:border-pesantren-primary focus:ring-1 focus:ring-pesantren-primary outline-none bg-slate-50/50 leading-relaxed font-medium">{{ $savedAnsVal }}</textarea>
                                 </div>
                             @else
                                 @php
@@ -179,7 +217,7 @@
                                                        {{ $isChecked ? 'checked' : '' }}
                                                        class="mt-1 text-pesantren-primary focus:ring-pesantren-primary" 
                                                        onchange="selectOption({{ $index }}, {{ $question->id }}, '{{ $origKey }}')">
-                                                <div class="text-xs font-bold text-slate-700">
+                                                <div class="text-sm sm:text-xs font-bold text-slate-700 min-w-0 break-words">
                                                     <span class="mr-1 text-pesantren-primary font-black">{{ $displayLetter }}.</span>
                                                     {{ $optionText }}
                                                 </div>
@@ -198,7 +236,7 @@
                                                    {{ $isChecked ? 'checked' : '' }}
                                                    class="mt-1 text-pesantren-primary focus:ring-pesantren-primary" 
                                                    onchange="selectOption({{ $index }}, {{ $question->id }}, '{{ $fallbackKey }}')">
-                                            <div class="text-xs font-bold text-slate-700">
+                                            <div class="text-sm sm:text-xs font-bold text-slate-700 min-w-0 break-words">
                                                 <span class="mr-1 text-pesantren-primary font-black">{{ $fallbackKey }}.</span> Pilihan {{ $fallbackKey }}
                                             </div>
                                         </label>
@@ -207,16 +245,16 @@
                             @endif
                         </div>
 
-                        <div class="flex justify-between items-center pt-4 border-t border-slate-100">
-                            <button type="button" onclick="prevQuestion({{ $index }})" class="px-5 py-2.5 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition {{ $index === 0 ? 'invisible' : '' }}">
+                        <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-100">
+                            <button type="button" onclick="prevQuestion({{ $index }})" class="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition {{ $index === 0 ? 'invisible' : '' }}">
                                 <i class="fa-solid fa-arrow-left"></i> Sebelumnya
                             </button>
                             @if($index < $exam->questions->count() - 1)
-                                <button type="button" onclick="nextQuestion({{ $index }})" class="px-6 py-2.5 rounded-2xl bg-pesantren-primary hover:bg-emerald-900 text-white text-xs font-extrabold transition shadow-md">
+                                <button type="button" onclick="nextQuestion({{ $index }})" class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-2xl bg-pesantren-primary hover:bg-emerald-900 text-white text-xs font-extrabold transition shadow-md">
                                     Selanjutnya <i class="fa-solid fa-arrow-right"></i>
                                 </button>
                             @else
-                                <button type="button" onclick="confirmSubmitExam()" class="px-6 py-2.5 rounded-2xl bg-pesantren-gold hover:bg-yellow-600 text-pesantren-primary font-black text-xs transition shadow-md flex items-center gap-2">
+                                <button type="button" onclick="confirmSubmitExam()" class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-2xl bg-pesantren-gold hover:bg-yellow-600 text-pesantren-primary font-black text-xs transition shadow-md flex items-center gap-2">
                                     <i class="fa-solid fa-check"></i> <span>Selesai & Kumpulkan</span>
                                 </button>
                             @endif
@@ -227,17 +265,27 @@
                 @endforelse
             </div>
 
-            <div class="lg:col-span-1">
-                <div class="bg-white/95 rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-4 sticky top-6">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="lg:col-span-1 order-first lg:order-none min-w-0">
+                <div class="bg-white/95 rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-4 lg:sticky lg:top-6">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <h2 class="font-extrabold text-pesantren-charcoal text-sm flex items-center gap-2 font-serif">
                             <i class="fa-solid fa-border-all text-pesantren-primary"></i>
                             <span>Navigasi Soal</span>
                         </h2>
-                        <span class="text-[11px] font-bold text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">
-                            {{ $exam->questions->count() }} Soal
-                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                                {{ $exam->questions->count() }} Soal
+                            </span>
+                            <button type="button" id="exam-nav-toggle" onclick="toggleExamNav()"
+                                    class="lg:hidden inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-extrabold text-pesantren-primary"
+                                    aria-expanded="false" aria-controls="exam-nav-panel-body">
+                                <span id="exam-nav-toggle-text">Buka</span>
+                                <i class="fa-solid fa-chevron-down text-[10px]" id="exam-nav-toggle-icon"></i>
+                            </button>
+                        </div>
                     </div>
+
+                    <div id="exam-nav-panel-body" class="hidden lg:block space-y-4">
 
                     @php
                         $mcqItems = [];
@@ -266,7 +314,7 @@
                         $hasBothTypes = count($mcqItems) > 0 && count($essayItems) > 0;
                     @endphp
 
-                    <div class="space-y-4 max-h-[calc(100vh-260px)] overflow-y-auto">
+                    <div class="space-y-4 max-h-[55vh] lg:max-h-[calc(100vh-260px)] overflow-y-auto">
                         {{-- Bagian 1: Pilihan Ganda --}}
                         @if(count($mcqItems) > 0)
                             <div class="space-y-2">
@@ -353,9 +401,10 @@
 
                     <div class="pt-2 border-t border-slate-100 space-y-2">
                         <button type="button" onclick="confirmSubmitExam()"
-                                class="w-full bg-pesantren-primary hover:bg-emerald-900 text-white text-xs font-black py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+                                class="w-full bg-pesantren-primary hover:bg-emerald-900 text-white text-xs font-black py-3.5 min-h-[44px] rounded-2xl shadow-md transition flex items-center justify-center gap-2">
                             <i class="fa-solid fa-paper-plane"></i> <span>Kumpulkan Jawaban</span>
                         </button>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -378,7 +427,7 @@
                 </button>
             </div>
             <div class="flex items-center justify-center bg-slate-50 rounded-2xl p-3 border border-slate-200/80 max-h-[78vh] overflow-auto">
-                <img id="image-zoom-target" src="" alt="Perbesaran Gambar Soal" class="max-h-[72vh] max-w-full object-contain rounded-xl">
+                <img id="image-zoom-target" src="" alt="Perbesaran Gambar Soal" class="max-h-[72vh] max-w-full h-auto object-contain rounded-xl">
             </div>
         </div>
     </div>
@@ -410,6 +459,24 @@
         }
     });
 
+    function setExamNavOpen(open) {
+        const navBody = document.getElementById('exam-nav-panel-body');
+        const navToggle = document.getElementById('exam-nav-toggle');
+        const navText = document.getElementById('exam-nav-toggle-text');
+        const navIcon = document.getElementById('exam-nav-toggle-icon');
+        if (!navBody || !navToggle) return;
+        navBody.classList.toggle('hidden', !open);
+        navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (navText) navText.textContent = open ? 'Tutup' : 'Buka';
+        if (navIcon) navIcon.className = open ? 'fa-solid fa-chevron-up text-[10px]' : 'fa-solid fa-chevron-down text-[10px]';
+    }
+
+    function toggleExamNav() {
+        const navBody = document.getElementById('exam-nav-panel-body');
+        if (!navBody) return;
+        setExamNavOpen(navBody.classList.contains('hidden'));
+    }
+
     let currentIndex = 0;
     const totalQuestions = {{ $exam->questions->count() }};
 
@@ -419,6 +486,9 @@
         if (targetCard) {
             targetCard.classList.remove('hidden');
             currentIndex = index;
+        }
+        if (window.innerWidth < 1024) {
+            setExamNavOpen(false);
         }
 
         // Sinkronisasi status aktif tombol navigasi
@@ -632,7 +702,7 @@
             }
 
             // Jika warning (1-2 pelanggaran), tampilkan pesan peringatan bertingkat
-            if (data && data.status === 'warning') {
+            if (data && (data.status === 'warning' || data.level === 'warning')) {
                 const warningModal = document.getElementById('warning-tab-modal');
                 if (warningModal) {
                     const msgEl = warningModal.querySelector('p.text-xs');

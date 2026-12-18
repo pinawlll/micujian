@@ -30,13 +30,13 @@
             <div class="space-y-2 max-w-2xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-pesantren-gold">
                     <i class="fa-solid fa-graduation-cap"></i>
-                    <span>{{ $user->jenjang ? 'Unit ' . $user->jenjang : 'Pesantren MIC' }} &bull; {{ $user->kelas ?? 'Kelas Belum Diisi' }}</span>
+                    <span>{{ $user->jenjang ? 'Unit ' . $user->jenjang : 'MICXAM' }} &bull; {{ $user->kelas ?? 'Kelas Belum Diisi' }}</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold font-serif tracking-tight">
                     Daftar Teman Sekelas
                 </h1>
                 <p class="text-xs text-pesantren-sage/90 font-medium leading-relaxed">
-                    Daftar seluruh santri dan santriwati yang terdaftar bersama Anda di {{ $user->kelas ? 'kelas ' . $user->kelas : 'kelas ini' }} ({{ $user->jenjang ? 'Unit ' . $user->jenjang : 'Pesantren MIC' }}).
+                    Daftar seluruh santri dan santriwati yang terdaftar bersama Anda di {{ $user->kelas ? 'kelas ' . $user->kelas : 'kelas ini' }} ({{ $user->jenjang ? 'Unit ' . $user->jenjang : 'MICXAM' }}).
                 </p>
             </div>
 

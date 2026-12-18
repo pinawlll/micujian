@@ -1,5 +1,6 @@
 @php
     $attempt = $userAttempts[$exam->id] ?? null;
+    $isBlocked = $attempt && $attempt->status === 'blocked';
     $isSubmitted = $attempt && (
         in_array($attempt->status, ['submitted', 'completed']) || 
         !empty($attempt->submitted_at) || 
@@ -44,6 +45,10 @@
             @if($isSubmitted)
                 <span class="border text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs {{ $attempt->final_status_badge_class }}">
                     <i class="fa-solid {{ $attempt->final_status_icon }}"></i> {{ $attempt->final_status_label }}
+                </span>
+            @elseif($isBlocked)
+                <span class="bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
+                    <i class="fa-solid fa-lock text-rose-600"></i> Terkunci
                 </span>
             @elseif($isUpcoming)
                 <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
@@ -142,7 +147,12 @@
                 <span>Waktu Habis</span>
             </button>
         @else
-            @if(!empty($exam->token) && (!isset($attempt) || $attempt->status !== 'in_progress'))
+            @if($isBlocked)
+                <a href="{{ route('student.exams.take', $exam->id) }}" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-6 py-3 rounded-2xl transition shadow-md flex items-center gap-2 hover:-translate-y-0.5 duration-200">
+                    <i class="fa-solid fa-unlock-keyhole text-xs"></i>
+                    <span>Ajukan Melanjutkan Ujian</span>
+                </a>
+            @elseif(!empty($exam->token) && (!isset($attempt) || $attempt->status !== 'in_progress'))
                 <button type="button" 
                         onclick="promptExamToken({{ $exam->id }}, '{{ addslashes($exam->title) }}', '{{ route('student.exams.take', $exam->id) }}')" 
                         class="bg-pesantren-primary hover:bg-emerald-900 text-white font-extrabold text-xs px-6 py-3 rounded-2xl transition shadow-md flex items-center gap-2 hover:-translate-y-0.5 duration-200">

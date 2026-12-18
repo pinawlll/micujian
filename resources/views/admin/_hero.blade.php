@@ -1,5 +1,5 @@
 @php
-    $badgeText = $badgeText ?? 'Panel Administrasi MIC';
+    $badgeText = $badgeText ?? 'Panel Administrasi MICXAM';
     $backUrl = $backUrl ?? route('admin.users.index');
     $backLabel = $backLabel ?? 'Kembali ke Dashboard Admin';
 @endphp

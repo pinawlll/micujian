@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kartu Peserta Ujian — MIC')
+@section('title', 'Kartu Peserta Ujian')
 
 @section('content')
 <div class="max-w-2xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
@@ -17,7 +17,7 @@
                 <span>Kartu Peserta Ujian</span>
             </h1>
             <p class="text-xs text-pesantren-charcoal/80 mt-1">
-                Kartu identitas resmi peserta ujian Pondok Pesantren MIC atas nama Anda.
+                Kartu identitas resmi peserta ujian MICXAM MIC Examination System atas nama Anda.
             </p>
         </div>
 
@@ -33,12 +33,12 @@
         <!-- Card Header -->
         <div class="bg-pesantren-primary border-b-4 border-pesantren-gold px-5 py-4 flex items-center gap-3.5">
             <div class="flex items-center gap-3.5 min-w-0">
-                <div class="w-12 h-12 rounded-xl bg-pesantren-ivory border border-pesantren-gold p-1.5 flex items-center justify-center shrink-0">
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo MIC" class="w-full h-full object-contain">
+                <div class="w-20 h-12 rounded-xl bg-pesantren-ivory border border-pesantren-gold p-1.5 flex items-center justify-center shrink-0">
+                    <img src="{{ asset('images/logo.png') }}" alt="Logo MICXAM" class="w-full h-full object-contain">
                 </div>
                 <div class="min-w-0">
                     <h2 class="text-base font-extrabold text-white tracking-wide leading-tight">KARTU PESERTA UJIAN</h2>
-                    <p class="text-xs text-pesantren-sage truncate mt-0.5">{{ $pimpinan['instansi'] ?? 'Pondok Pesantren MIC Samarinda' }}</p>
+                    <p class="text-xs text-pesantren-sage truncate mt-0.5">{{ $pimpinan['instansi'] ?? 'MICXAM MIC Examination System' }}</p>
                 </div>
             </div>
         </div>
@@ -101,7 +101,7 @@
 
         <!-- Card Footer -->
         <div class="bg-pesantren-sage border-t-2 border-pesantren-gold px-5 py-3 text-xs text-pesantren-charcoal text-center">
-            {{ $pimpinan['jabatan'] ?? 'Ketua Pimpinan' }}: {{ $pimpinan['nama'] ?? 'Ketua Pimpinan MIC' }}{{ !empty($pimpinan['gelar']) ? ', ' . $pimpinan['gelar'] : '' }}
+            {{ $pimpinan['jabatan'] ?? 'Ketua Pimpinan' }}: {{ $pimpinan['nama'] ?? 'Ketua Pimpinan' }}{{ !empty($pimpinan['gelar']) ? ', ' . $pimpinan['gelar'] : '' }}
             @if(!empty($pimpinan['nip_niy']))
                 &bull; NIY/NIP: {{ $pimpinan['nip_niy'] }}
             @endif

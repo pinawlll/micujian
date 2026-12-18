@@ -105,18 +105,41 @@ class AuthRoutingTest extends TestCase
     }
 
     /**
-     * Role selain siswa dan guru ditolak oleh validasi login.
+     * Role di luar siswa, guru, dan admin ditolak oleh validasi login.
      */
     public function test_role_other_than_siswa_and_guru_is_rejected(): void
     {
         $response = $this->post('/login', [
-            'role' => 'admin',
+            'role' => 'operator',
             'login' => 'admin01',
             'password' => 'password',
         ]);
 
         $response->assertSessionHasErrors('role');
         $this->assertGuest();
+    }
+
+    /**
+     * Admin dapat login dan diarahkan ke halaman manajemen pengguna.
+     */
+    public function test_admin_can_login_and_is_redirected_to_admin_dashboard(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Test',
+            'role' => 'admin',
+            'username' => 'admin01',
+            'email' => 'admin@test.com',
+            'password' => Hash::make('password'),
+        ]);
+
+        $response = $this->post('/login', [
+            'role' => 'admin',
+            'login' => 'admin01',
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect(route('admin.users.index'));
+        $this->assertAuthenticatedAs($admin);
     }
 
     /**

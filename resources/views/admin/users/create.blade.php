@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Akun Pengguna — MIC')
+@section('title', 'Tambah Akun Pengguna')
 
 @section('content')
 @php

@@ -42,7 +42,7 @@
         <div class="relative z-10 space-y-2 max-w-2xl">
             <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-pesantren-sage">
                 <span class="w-2 h-2 rounded-full bg-pesantren-gold animate-ping"></span>
-                Sistem Ujian Online Pesantren
+                MICXAM MIC Examination System
             </span>
             <h1 class="text-2xl md:text-3xl font-extrabold font-serif tracking-tight">
                 Selamat Datang, {{ $user->name ?? Auth::user()->name }}! 👨‍🏫
@@ -146,6 +146,74 @@
                 <i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
             </div>
         </a>
+    </div>
+
+    <!-- Daftar Permintaan Melanjutkan Ujian Siswa yang Terkunci -->
+    <div class="bg-white/95 rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h2 class="text-lg font-extrabold text-pesantren-charcoal flex items-center gap-2 font-serif">
+                    <i class="fa-solid fa-unlock-keyhole text-pesantren-primary"></i>
+                    <span>Permintaan Melanjutkan Ujian</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Daftar permintaan siswa yang terkunci dan menunggu persetujuan Anda.</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                <i class="fa-solid fa-hourglass-half"></i>
+                <span>{{ count($pendingResumeRequests ?? []) }} Menunggu</span>
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-600">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] font-bold tracking-wider border-b border-slate-100">
+                    <tr>
+                        <th class="py-3.5 px-6">Nama Siswa</th>
+                        <th class="py-3.5 px-6">Ujian yang Diminta</th>
+                        <th class="py-3.5 px-6 text-center">Waktu Pengajuan</th>
+                        <th class="py-3.5 px-6 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($pendingResumeRequests ?? [] as $resumeRequest)
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-4 px-6 font-bold text-pesantren-charcoal">
+                                <div>{{ $resumeRequest->student->name ?? ('Siswa (ID: ' . $resumeRequest->student_id . ')') }}</div>
+                                <span class="text-xs text-slate-400 font-normal block">NIS/Email: {{ $resumeRequest->student->nis ?? ($resumeRequest->student->email ?? '-') }}</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <div class="font-bold text-pesantren-charcoal">{{ $resumeRequest->exam->title ?? '-' }}</div>
+                                <span class="text-xs text-slate-400">{{ $resumeRequest->exam->subject ?? 'Umum' }}</span>
+                            </td>
+                            <td class="py-4 px-6 text-center text-xs font-semibold text-slate-600">
+                                {{ $resumeRequest->created_at ? $resumeRequest->created_at->format('d/m/Y H:i') : '-' }}
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <form method="POST" action="{{ route('teacher.resume_requests.approve', $resumeRequest->id) }}"
+                                      data-mic-confirm="Setujui permintaan {{ $resumeRequest->student->name ?? 'siswa' }} untuk melanjutkan ujian {{ $resumeRequest->exam->title ?? '' }}?"
+                                      data-mic-confirm-title="Setujui Permintaan"
+                                      data-mic-confirm-type="warning"
+                                      data-mic-confirm-ok="Ya, Setujui (ACC)">
+                                    @csrf
+                                    <button type="submit"
+                                            class="bg-pesantren-primary hover:bg-emerald-900 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm transition inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-check"></i>
+                                        <span>Setujui (ACC)</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-8 text-center text-slate-400">
+                                <i class="fa-regular fa-circle-check text-2xl mb-1.5 block text-slate-300"></i>
+                                <p class="text-xs font-semibold">Tidak ada permintaan yang menunggu persetujuan.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <!-- Tabel Ujian Terbaru (Otomatis memfilter ujian aktif/mendatang/baru selesai <= 1 hari) -->

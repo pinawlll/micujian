@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Akun Pengguna — MIC')
+@section('title', 'Edit Akun Pengguna')
 
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6 py-2">

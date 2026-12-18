@@ -32,7 +32,7 @@ class InstitutionSetting extends Model
             'gelar'    => self::getValue('kepala_pimpinan_gelar', ''),
             'nip_niy'  => self::getValue('kepala_pimpinan_nip_niy', '19820512 200801 1 002'),
             'jabatan'  => self::getValue('jabatan_pimpinan', 'Ketua Pimpinan Pondok Pesantren'),
-            'instansi' => self::getValue('nama_instansi', 'Pondok Pesantren MIC Samarinda'),
+            'instansi' => self::getValue('nama_instansi', 'MICXAM MIC Examination System'),
             'alamat'   => self::getValue('alamat_instansi', 'Jl. Sultan Sulaiman, Sambutan, Samarinda'),
         ];
     }

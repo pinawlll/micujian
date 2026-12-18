@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Panduan Membuat Soal — MIC')
+@section('title', 'Panduan Membuat Soal')
 
 @push('styles')
 <style>

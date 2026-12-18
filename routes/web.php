@@ -50,10 +50,13 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// 2. Route Guest / Autentikasi (Tanpa registrasi mandiri publik)
+// 2. Route Guest / Autentikasi
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.process');
+
+    Route::get('/register', [\App\Http\Controllers\RegisterController::class, 'showRegisterForm'])->name('register');
+    Route::post('/register', [\App\Http\Controllers\RegisterController::class, 'register'])->name('register.process');
 
     // Lupa / Reset Password Mandiri (Siswa & Guru dengan verifikasi tanggal lahir)
     Route::get('/forgot-password', [ForgotPasswordController::class, 'showForgotPasswordForm'])->name('password.request');
@@ -129,6 +132,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             ->name('teacher.students.index');
         Route::get('/kelas-ajar', [TeacherStudentController::class, 'index'])
             ->name('teacher.students');
+
+        // Persetujuan Permintaan Melanjutkan Ujian Siswa yang Terkunci
+        Route::post('/teacher/resume-requests/{resumeRequest}/approve', [TeacherExamController::class, 'approveResumeRequest'])
+            ->name('teacher.resume_requests.approve');
     });
 
     // Dashboard & Fitur Khusus Siswa
@@ -147,6 +154,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         Route::post('/exams/{exam}/submit', [StudentExamController::class, 'submit'])->name('student.exams.submit')->middleware('exam.ownership');
         Route::post('/exams/{exam}/violation', [StudentExamController::class, 'logViolation'])->name('student.exams.violation')->middleware('exam.ownership');
         Route::get('/attempts/{attempt}/result', [StudentExamController::class, 'result'])->name('student.exams.result')->middleware('exam.ownership');
+
+        // Pengajuan & Pengecekan Status Melanjutkan Ujian (Siswa Terkunci)
+        Route::post('/exams/{exam}/resume-request', [StudentExamController::class, 'requestResume'])->name('student.exams.resume_request');
+        Route::get('/exams/{exam}/resume-status', [StudentExamController::class, 'resumeStatus'])->name('student.exams.resume_status');
     });
 
     // Route Khusus Admin (Hanya Manajemen & Ekspor Akun Guru/Siswa)

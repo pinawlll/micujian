@@ -2,13 +2,13 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Rekap Akun MIC</title>
+    <title>Rekap Akun — MICXAM MIC Examination System</title>
     <style>
         @page { margin: 1cm; size: A4 landscape; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; color: #27352F; margin: 0; }
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; border-bottom: 2.5px solid #174D3A; padding-bottom: 6px; }
         .header-table td { border: none; padding: 2px 4px; vertical-align: middle; }
-        .header-logo { width: 42px; height: 42px; }
+        .header-logo { width: 78px; height: 42px; object-fit: contain; }
         .header-title { text-align: center; }
         .header-title h1 { margin: 0; font-size: 15px; font-weight: bold; color: #174D3A; }
         .header-title p { margin: 2px 0; font-size: 9.5px; color: #27352F; }
@@ -47,17 +47,17 @@
 
     <table class="header-table">
         <tr>
-            <td style="width: 55px; text-align: left;">
+            <td style="width: 90px; text-align: left;">
                 @if ($logoDataUri)
-                    <img src="{{ $logoDataUri }}" alt="Logo MIC" class="header-logo">
+                    <img src="{{ $logoDataUri }}" alt="Logo MICXAM" class="header-logo">
                 @endif
             </td>
             <td class="header-title">
                 <h1>{{ $docTitle }}</h1>
-                <p>Pondok Pesantren MIC Samarinda</p>
+                <p>MICXAM MIC Examination System</p>
                 <p>Dicetak: {{ now()->translatedFormat('d F Y H:i') }}</p>
             </td>
-            <td style="width: 55px;"></td>
+            <td style="width: 90px;"></td>
         </tr>
     </table>
 
@@ -257,7 +257,7 @@
     @endif
 
     <div class="footer">
-        <p>Dokumen ini dicetak otomatis oleh Sistem Ujian Berbasis Komputer Pondok Pesantren MIC Samarinda.</p>
+        <p>Dokumen ini dicetak otomatis oleh MICXAM MIC Examination System.</p>
     </div>
 </body>
 </html>
