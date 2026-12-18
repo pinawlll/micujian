@@ -299,9 +299,9 @@
                         Rumus Nilai Akhir
                     </h3>
                     <ul class="text-[12px] sm:text-[13px] text-pesantren-sage leading-relaxed space-y-1.5">
-                        <li>&bull; Jika ujian memiliki <strong class="text-white">PG dan Essay</strong>: nilai akhir = rata-rata nilai PG dan nilai Essay (bobot 50:50).</li>
-                        <li>&bull; Jika hanya berisi <strong class="text-white">PG saja</strong>: nilai akhir = nilai PG.</li>
-                        <li>&bull; Jika hanya berisi <strong class="text-white">Essay saja</strong>: nilai akhir = nilai Essay.</li>
+                        <li>&bull; <strong class="text-white">Bobot merata per soal</strong>: setiap soal (baik PG maupun Essay) memiliki bobot yang sama, yaitu <strong class="text-white">100 &divide; total seluruh soal</strong>.</li>
+                        <li>&bull; Contoh: jika ujian terdiri dari 20 PG dan 5 Essay (total 25 soal), bobot tiap soal adalah 4 poin. Jika 20 PG benar dan 5 Essay belum dinilai/kosong, nilai akhir = 80.</li>
+                        <li>&bull; Nilai PG dan nilai Essay tetap ditampilkan sebagai persentase masing-masing kategori (skala 0&ndash;100).</li>
                     </ul>
                 </div>
 

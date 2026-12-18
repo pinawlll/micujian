@@ -292,7 +292,17 @@ class ExamController extends Controller
             $attempt->recalculateScore(true);
         }
 
-        return view('exams.teacher.results', compact('exam', 'attempts'));
+        $totalQuestions = $exam->questions->count();
+        $mcqMax = $exam->questions->filter(fn ($q) => !$q->isEssay())->count();
+        $essayMax = $totalQuestions - $mcqMax;
+
+        return view('exams.teacher.results', compact(
+            'exam',
+            'attempts',
+            'totalQuestions',
+            'mcqMax',
+            'essayMax'
+        ));
     }
 
     public function monitoring(Exam $exam)

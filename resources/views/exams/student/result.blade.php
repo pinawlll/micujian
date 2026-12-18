@@ -21,8 +21,9 @@
     @php
         $exam = $attempt->exam;
         $showResult = $exam ? ($exam->show_result ?? true) : true;
-        $hasTeacherStatus = !empty($attempt->teacher_status) && trim((string) $attempt->teacher_status) !== '';
-        $teacherStatusText = $hasTeacherStatus ? trim((string) $attempt->teacher_status) : 'Selesai';
+        $statusLabel = $attempt->final_status_label;
+        $statusBadgeClass = $attempt->final_status_badge_class;
+        $statusIcon = $attempt->final_status_icon;
         $teacherNote = trim((string) ($attempt->teacher_note ?? ''));
     @endphp
 
@@ -42,18 +43,18 @@
                     Skala 0 - 100
                 </span>
 
-                @if($hasTeacherStatus)
-                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold border {{ $attempt->final_status_badge_class }}">
-                        <i class="fa-solid {{ $attempt->final_status_icon }}"></i>
-                        <span>Status: {{ $teacherStatusText }}</span>
-                    </span>
-                @else
-                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold border bg-emerald-100 text-emerald-800 border-emerald-200">
-                        <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                        <span>Status: Selesai</span>
-                    </span>
-                @endif
+                <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold border {{ $statusBadgeClass }}">
+                    <i class="fa-solid {{ $statusIcon }}"></i>
+                    <span>Status: {{ $statusLabel }}</span>
+                </span>
             </div>
+
+            @if($attempt->needs_manual_review)
+                <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold max-w-md mx-auto flex items-center gap-2 text-left">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                    <span>Masih ada jawaban esai yang menunggu pemeriksaan guru. Nilai akhir dapat berubah setelah seluruh koreksi selesai.</span>
+                </div>
+            @endif
 
             @if($teacherNote !== '')
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-left max-w-md mx-auto">
@@ -83,12 +84,10 @@
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-200">
                         <i class="fa-solid fa-clock-rotate-left text-amber-700"></i> Menunggu Rilis Nilai
                     </span>
-                    @if($hasTeacherStatus)
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border {{ $attempt->final_status_badge_class }}">
-                            <i class="fa-solid {{ $attempt->final_status_icon }}"></i>
-                            <span>{{ $teacherStatusText }}</span>
-                        </span>
-                    @endif
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border {{ $statusBadgeClass }}">
+                        <i class="fa-solid {{ $statusIcon }}"></i>
+                        <span>{{ $statusLabel }}</span>
+                    </span>
                 </div>
                 <h2 class="text-lg font-extrabold text-pesantren-charcoal font-serif">
                     Ujian Berhasil Dikumpulkan

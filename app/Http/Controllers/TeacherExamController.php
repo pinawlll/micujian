@@ -8,7 +8,6 @@ use App\Models\Answer;
 use App\Models\Question;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -89,6 +88,9 @@ class TeacherExamController extends Controller
 
         // Pastikan skor attempt selalu tersinkronisasi dengan Single Source of Truth
         $attempt->recalculateScore(true);
+
+        // ID soal esai yang masih menunggu pemeriksaan guru (status review aktual)
+        $pendingReviewIds = $attempt->pendingEssayReviewIds();
 
         $questions = $attempt->exam->questions ?? collect();
 
@@ -386,6 +388,7 @@ class TeacherExamController extends Controller
             'suggestedScores',
             'evalDetails',
             'currentScores',
+            'pendingReviewIds',
             'itemAnalysis',
             'overallAnalysis'
         ));
@@ -414,6 +417,28 @@ class TeacherExamController extends Controller
                 ], 422);
             }
             return redirect()->back()->with('error', 'Tidak ada data nilai yang dikirimkan.');
+        }
+
+        // Validasi: hanya soal esai yang benar-benar milik ujian attempt ini yang boleh dinilai.
+        $attempt->loadMissing('exam.questions');
+        $essayQuestionIds = ($attempt->exam?->questions ?? collect())
+            ->filter(fn ($q) => $q->isEssay())
+            ->map(fn ($q) => (int) $q->id)
+            ->all();
+
+        foreach (array_keys($scoreInputs) as $questionId) {
+            if (!in_array((int) $questionId, $essayQuestionIds, true)) {
+                $message = 'Nilai hanya dapat diberikan untuk soal esai yang termasuk dalam ujian ini.';
+
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message,
+                    ], 422);
+                }
+
+                return redirect()->back()->with('error', $message);
+            }
         }
 
         // Dekode feedback lama
@@ -480,9 +505,8 @@ class TeacherExamController extends Controller
             'feedback' => json_encode($feedbacks, JSON_UNESCAPED_UNICODE),
         ];
 
-        if (Schema::hasColumn('exam_attempts', 'needs_manual_review')) {
-            $updatePayload['needs_manual_review'] = false;
-        }
+        // Status review tidak dimatikan global di sini; recalculateScore() akan
+        // menghitung ulang dari seluruh jawaban esai yang masih pending.
 
         // Jika attempt sebelumnya masih berstatus in_progress, tandai sebagai submitted/selesai
         if ($attempt->status === 'in_progress') {
@@ -560,8 +584,18 @@ class TeacherExamController extends Controller
     {
         $this->authorizeExamOwnership($exam);
 
-        $exam->load(['attempts.student']);
+        $exam->load(['questions', 'attempts.student', 'attempts.answers']);
         $attempts = $exam->attempts;
+
+        // Rekalkulasi skor sebelum ekspor agar nilai & status review konsisten.
+        foreach ($attempts as $attempt) {
+            $attempt->recalculateScore(true);
+        }
+
+        $totalQuestions = $exam->questions->count();
+        $mcqMax = $exam->questions->filter(fn ($q) => !$q->isEssay())->count();
+        $essayMax = $totalQuestions - $mcqMax;
+        $weight = $totalQuestions > 0 ? round(100 / $totalQuestions, 2) : 0;
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -600,14 +634,20 @@ class TeacherExamController extends Controller
         $sheet->getStyle('A5:A7')->getFont()->setBold(true);
         $sheet->getStyle('F5:F7')->getFont()->setBold(true);
 
+        // Keterangan bobot penilaian
+        $sheet->mergeCells('A8:I8');
+        $sheet->setCellValue('A8', "Bobot per soal: {$weight} poin (total {$totalQuestions} soal; PG maks {$mcqMax} soal, Essay maks {$essayMax} soal)");
+        $sheet->getStyle('A8')->getFont()->setSize(9)->setItalic(true)->getColor()->setRGB('475569');
+        $sheet->getStyle('A8')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
         // Header Kolom Tabel
         $headers = [
             'A9' => 'No',
             'B9' => 'NIS',
             'C9' => 'Nama Lengkap Siswa',
             'D9' => 'Kelas',
-            'E9' => 'Nilai PG',
-            'F9' => 'Nilai Essay',
+            'E9' => 'Nilai PG (%)',
+            'F9' => 'Nilai Essay (%)',
             'G9' => 'Total Nilai',
             'H9' => 'Pelanggaran Tab',
             'I9' => 'Status Pengerjaan',
@@ -740,10 +780,27 @@ class TeacherExamController extends Controller
     {
         $this->authorizeExamOwnership($exam);
 
-        $exam->load(['attempts.student']);
+        $exam->load(['questions', 'attempts.student', 'attempts.answers']);
         $attempts = $exam->attempts;
 
-        return view('exams.teacher.export-pdf', compact('exam', 'attempts'));
+        // Rekalkulasi skor sebelum ekspor agar nilai & status review konsisten.
+        foreach ($attempts as $attempt) {
+            $attempt->recalculateScore(true);
+        }
+
+        $totalQuestions = $exam->questions->count();
+        $mcqMax = $exam->questions->filter(fn ($q) => !$q->isEssay())->count();
+        $essayMax = $totalQuestions - $mcqMax;
+        $weight = $totalQuestions > 0 ? round(100 / $totalQuestions, 2) : 0;
+
+        return view('exams.teacher.export-pdf', compact(
+            'exam',
+            'attempts',
+            'totalQuestions',
+            'mcqMax',
+            'essayMax',
+            'weight'
+        ));
     }
 
     /**

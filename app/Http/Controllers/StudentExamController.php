@@ -495,7 +495,8 @@ class StudentExamController extends Controller
             ], 403);
         }
 
-        $question = $exam->questions()->find($questionId) ?? \App\Models\Question::find($questionId);
+        // Hanya izinkan soal yang benar-benar termasuk dalam ujian ini.
+        $question = $exam->questions()->find($questionId);
         if (!$question) {
             return response()->json([
                 'status'  => 'error',
@@ -676,7 +677,10 @@ class StudentExamController extends Controller
             abort(403, 'Anda tidak memiliki akses ke halaman hasil ujian ini.');
         }
 
-        $attempt->load('exam');
+        $attempt->load(['exam.questions', 'student']);
+
+        // Pastikan nilai dan status review selalu sinkron dengan Single Source of Truth.
+        $attempt->recalculateScore(true);
 
         $viewPath = view()->exists('exams.student.result') 
             ? 'exams.student.result' 
@@ -687,50 +691,8 @@ class StudentExamController extends Controller
 
     private function checkMcqAnswer($question, string $studentAnswer): bool
     {
-        $normalize = static function ($value): string {
-            return mb_strtoupper(trim((string) $value));
-        };
-
-        $student = $normalize($studentAnswer);
-        $correct = $normalize($question->correct_answer ?? '');
-
-        if ($student === '' || $correct === '') {
-            return false;
-        }
-
-        if ($student === $correct) {
-            return true;
-        }
-
-        $rawOptions = $question->options;
-        if (is_string($rawOptions)) {
-            $decoded = json_decode($rawOptions, true);
-            $rawOptions = is_array($decoded) ? $decoded : [];
-        }
-        if (!is_array($rawOptions)) {
-            $rawOptions = [];
-        }
-
-        $options = [
-            'A' => $rawOptions['A'] ?? $rawOptions['a'] ?? $rawOptions[0] ?? $question->option_a ?? '',
-            'B' => $rawOptions['B'] ?? $rawOptions['b'] ?? $rawOptions[1] ?? $question->option_b ?? '',
-            'C' => $rawOptions['C'] ?? $rawOptions['c'] ?? $rawOptions[2] ?? $question->option_c ?? '',
-            'D' => $rawOptions['D'] ?? $rawOptions['d'] ?? $rawOptions[3] ?? $question->option_d ?? '',
-            'E' => $rawOptions['E'] ?? $rawOptions['e'] ?? $rawOptions[4] ?? $question->option_e ?? '',
-        ];
-
-        if (isset($options[$correct])) {
-            $correctText = $normalize($options[$correct]);
-            if ($correctText !== '' && $student === $correctText) {
-                return true;
-            }
-        }
-
-        foreach ($options as $letter => $optionText) {
-            $option = $normalize($optionText);
-            if ($option !== '' && $student === $letter && $correct === $option) {
-                return true;
-            }
+        if ($question instanceof \App\Models\Question) {
+            return $question->isCorrectAnswer($studentAnswer);
         }
 
         return false;

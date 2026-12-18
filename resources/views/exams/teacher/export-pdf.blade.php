@@ -110,6 +110,7 @@
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Guru Pengampu</span><span class="font-bold text-slate-800">: {{ $exam->teacher->name ?? Auth::user()->name }}</span></div>
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Total Peserta</span><span class="font-bold text-slate-800">: {{ $attempts->count() }} Siswa</span></div>
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Tanggal Cetak</span><span class="font-bold text-slate-800">: {{ now()->translatedFormat('d F Y H:i') }}</span></div>
+                <div class="flex"><span class="w-32 font-bold text-slate-600">Bobot per Soal</span><span class="font-bold text-slate-800">: {{ $weight ?? 0 }} poin ({{ $totalQuestions ?? 0 }} soal; PG maks {{ $mcqMax ?? 0 }}, Essay maks {{ $essayMax ?? 0 }})</span></div>
             </div>
         </div>
 
@@ -122,8 +123,8 @@
                         <th class="py-2.5 px-3 border border-slate-300 text-center w-28">NIS</th>
                         <th class="py-2.5 px-3 border border-slate-300">Nama Lengkap Siswa</th>
                         <th class="py-2.5 px-3 border border-slate-300 text-center w-24">Kelas</th>
-                        <th class="py-2.5 px-3 border border-slate-300 text-center w-16">Nilai PG</th>
-                        <th class="py-2.5 px-3 border border-slate-300 text-center w-16">Essay</th>
+                        <th class="py-2.5 px-3 border border-slate-300 text-center w-16">Nilai PG (%)</th>
+                        <th class="py-2.5 px-3 border border-slate-300 text-center w-16">Essay (%)</th>
                         <th class="py-2.5 px-3 border border-slate-300 text-center w-20">Total Nilai</th>
                         <th class="py-2.5 px-3 border border-slate-300 text-center w-28">Pelanggaran</th>
                         <th class="py-2.5 px-3 border border-slate-300 text-center w-24">Status</th>
@@ -145,8 +146,8 @@
                             <td class="py-2 px-3 border border-slate-300 text-center font-mono">{{ $student->nis ?? '-' }}</td>
                             <td class="py-2 px-3 border border-slate-300 font-bold text-slate-900">{{ $student->name ?? 'Siswa' }}</td>
                             <td class="py-2 px-3 border border-slate-300 text-center">{{ $student->kelas ?? '-' }}</td>
-                            <td class="py-2 px-3 border border-slate-300 text-center font-bold">{{ $attempt->mcq_score ?? 0 }}</td>
-                            <td class="py-2 px-3 border border-slate-300 text-center font-bold">{{ $attempt->essay_score ?? 0 }}</td>
+                            <td class="py-2 px-3 border border-slate-300 text-center font-bold">{{ $attempt->mcq_score ?? 0 }}%</td>
+                            <td class="py-2 px-3 border border-slate-300 text-center font-bold">{{ $attempt->essay_score ?? 0 }}%</td>
                             <td class="py-2 px-3 border border-slate-300 text-center font-black text-slate-900 bg-slate-100/50">
                                 {{ $finalScore }}
                             </td>

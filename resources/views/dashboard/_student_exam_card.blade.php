@@ -42,8 +42,8 @@
             </div>
 
             @if($isSubmitted)
-                <span class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
-                    <i class="fa-solid fa-circle-check text-emerald-600"></i> Selesai
+                <span class="border text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs {{ $attempt->final_status_badge_class }}">
+                    <i class="fa-solid {{ $attempt->final_status_icon }}"></i> {{ $attempt->final_status_label }}
                 </span>
             @elseif($isUpcoming)
                 <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">

@@ -35,9 +35,12 @@
                 <span class="text-xs text-slate-300 font-bold">/ 100</span>
             </div>
             <div class="text-[10px] text-pesantren-sage mt-0.5 space-x-2">
-                <span>PG: <strong>{{ $attempt->mcq_score ?? '-' }}</strong></span>
+                <span>PG: <strong>{{ $attempt->mcq_score ?? '-' }}%</strong> ({{ $attempt->mcq_contribution }} poin)</span>
                 <span>•</span>
-                <span>Essay: <strong id="header-essay-score">{{ $attempt->essay_score ?? '-' }}</strong></span>
+                <span>Essay: <strong id="header-essay-score">{{ $attempt->essay_score ?? '-' }}%</strong> ({{ $attempt->essay_contribution }} poin)</span>
+            </div>
+            <div class="text-[10px] text-pesantren-sage mt-0.5">
+                Bobot {{ number_format($attempt->question_weight, 2) }} poin/soal
             </div>
         </div>
     </div>
@@ -81,16 +84,11 @@
         }
 
         $hasEssayQuestions = false;
-        $needsCheckCount = 0;
+        $pendingReviewIdList = $pendingReviewIds ?? [];
+        $needsCheckCount = count($pendingReviewIdList);
         foreach($questions as $qCheck) {
-            $t = strtolower(trim((string)$qCheck->type));
-            if (str_contains($t, 'essay') || str_contains($t, 'uraian') || str_contains($t, 'esai') || str_contains($t, 'makna')) {
+            if (\App\Models\ExamAttempt::isEssayType($qCheck->type)) {
                 $hasEssayQuestions = true;
-                $qCheckId = (int) $qCheck->id;
-                $checkScore = $suggestedScores[$qCheckId] ?? ($evalDetails[$qCheckId]['score'] ?? 0);
-                if ((int) $checkScore !== 100) {
-                    $needsCheckCount++;
-                }
             }
         }
     @endphp
@@ -513,7 +511,7 @@
                                 }
                             }
                         }
-                        $essayNeedsCheck = $isEssay && ((int) $suggestedScore !== 100);
+                        $essayNeedsCheck = $isEssay && in_array($qId, $pendingReviewIdList, true);
                     @endphp
 
                     <div class="question-card p-5 rounded-2xl border {{ $isEssay ? 'border-emerald-200/80 bg-white shadow-xs' : 'border-slate-100 bg-slate-50/50' }} space-y-4"
@@ -534,15 +532,20 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 @if($isEssay)
                                     <!-- Badge Status Koreksi Semi-Otomatis -->
-                                    @if((int) $suggestedScore === 100)
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs" title="Kata kunci cocok dan dijelaskan dalam kalimat utuh (>= 5 kata)">
-                                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                                            <span>Sesuai Konsep (Saran: 100)</span>
-                                        </span>
-                                    @else
+                                    @if($essayNeedsCheck)
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs" title="Skor otomatis {{ $suggestedScore }} — perlu dicek oleh guru">
                                             <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
                                             <span>Perlu Dicek Guru</span>
+                                        </span>
+                                    @elseif($isManualOverride)
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs" title="Nilai sudah ditetapkan oleh guru">
+                                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                            <span>Sudah Dinilai Guru</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs" title="Kata kunci cocok dan dijelaskan dalam kalimat utuh (>= 5 kata)">
+                                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                            <span>Sesuai Konsep (Saran: 100)</span>
                                         </span>
                                     @endif
 

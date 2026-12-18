@@ -178,21 +178,13 @@
                             <td class="py-4 px-5 text-center">
                                 @if($isSubmitted)
                                     @php
-                                        $hasTeacherStatus = !empty($attempt->teacher_status) && trim((string) $attempt->teacher_status) !== '';
-                                        $teacherStatusText = $hasTeacherStatus ? trim((string) $attempt->teacher_status) : 'Selesai';
                                         $teacherNote = trim((string) ($attempt->teacher_note ?? ''));
                                     @endphp
                                     <div class="inline-flex flex-col items-center gap-1.5">
-                                        @if($hasTeacherStatus)
-                                            <span class="inline-flex items-center gap-1.5 border text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-xs {{ $attempt->final_status_badge_class }}">
-                                                <i class="fa-solid {{ $attempt->final_status_icon }}"></i>
-                                                <span>{{ $teacherStatusText }}</span>
-                                            </span>
-                                        @else
-                                            <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-xs">
-                                                <i class="fa-solid fa-circle-check text-emerald-600"></i> Selesai
-                                            </span>
-                                        @endif
+                                        <span class="inline-flex items-center gap-1.5 border text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-xs {{ $attempt->final_status_badge_class }}">
+                                            <i class="fa-solid {{ $attempt->final_status_icon }}"></i>
+                                            <span>{{ $attempt->final_status_label }}</span>
+                                        </span>
 
                                         @if($teacherNote !== '')
                                             <div class="max-w-[230px] text-[10px] leading-snug text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-left">

@@ -170,10 +170,17 @@ class StudentDashboardController extends Controller
             ->latest()
             ->get();
 
-        $userAttempts = ExamAttempt::with('exam')
+        $userAttempts = ExamAttempt::with(['exam.questions'])
             ->where('student_id', $user->id)
             ->get()
             ->keyBy('exam_id');
+
+        // Sinkronkan nilai & status review attempt yang sudah selesai.
+        foreach ($userAttempts as $attemptItem) {
+            if (in_array($attemptItem->status, ['submitted', 'completed']) || !empty($attemptItem->submitted_at)) {
+                $attemptItem->recalculateScore(true);
+            }
+        }
 
         $completedCount = $historyExams->filter(function ($exam) use ($userAttempts) {
             $att = $userAttempts[$exam->id] ?? null;
@@ -216,10 +223,17 @@ class StudentDashboardController extends Controller
         $kolomSelesai = Schema::hasColumn('exams', 'waktu_selesai') ? 'waktu_selesai' : 'ends_at';
 
         // 1. Seluruh pengerjaan siswa yang terdata di database (dikeykan berdasarkan exam_id)
-        $userAttempts = ExamAttempt::with('exam')
+        $userAttempts = ExamAttempt::with(['exam.questions'])
             ->where('student_id', $user->id)
             ->get()
             ->keyBy('exam_id');
+
+        // Sinkronkan nilai & status review attempt yang sudah selesai.
+        foreach ($userAttempts as $attemptItem) {
+            if (in_array($attemptItem->status, ['submitted', 'completed']) || !empty($attemptItem->submitted_at)) {
+                $attemptItem->recalculateScore(true);
+            }
+        }
 
         // Helper filter query untuk jenjang dan target kelas siswa
         $applyStudentAccessFilter = function ($query) use ($jenjang, $user) {

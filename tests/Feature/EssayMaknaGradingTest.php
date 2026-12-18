@@ -171,7 +171,8 @@ class EssayMaknaGradingTest extends TestCase
 
         $attempt->refresh();
         $this->assertSame(65, (int) $attempt->essay_score);
-        $this->assertSame(83, (int) $attempt->score);
+        // 2 soal (1 PG + 1 esai), bobot 50 poin/soal: PG benar 50 + esai 65% x 50 = 32,5 -> 82,5
+        $this->assertEquals(82.5, (float) $attempt->score);
     }
 
     /**
@@ -218,7 +219,8 @@ class EssayMaknaGradingTest extends TestCase
         $attempt->refresh();
 
         // Pastikan skor attempt terupdate
-        $this->assertEquals(98, $attempt->score); // MCQ 100 + Essay 95 = round(195/2) = 98
+        // 2 soal (1 PG + 1 esai), bobot 50 poin/soal: PG benar 50 + esai 95% x 50 = 47,5 -> 97,5
+        $this->assertEquals(97.5, (float) $attempt->score);
 
         // Cek answer di tabel answers
         $essayAnswer = Answer::where('exam_attempt_id', $attempt->id)->where('question_id', $this->qEssay->id)->first();

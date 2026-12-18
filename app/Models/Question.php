@@ -77,6 +77,61 @@ class Question extends Model
     }
 
     /**
+     * Memeriksa apakah jawaban siswa untuk soal pilihan ganda ini benar.
+     * Mendukung jawaban berupa huruf opsi (A-E) maupun teks opsi.
+     */
+    public function isCorrectAnswer(?string $studentAnswer): bool
+    {
+        $normalize = static function ($value): string {
+            return mb_strtoupper(trim((string) $value));
+        };
+
+        $student = $normalize($studentAnswer);
+        $correct = $normalize($this->correct_answer ?? '');
+
+        if ($student === '' || $correct === '') {
+            return false;
+        }
+
+        if ($student === $correct) {
+            return true;
+        }
+
+        $rawOptions = $this->options;
+        if (is_string($rawOptions)) {
+            $decoded = json_decode($rawOptions, true);
+            $rawOptions = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($rawOptions)) {
+            $rawOptions = [];
+        }
+
+        $options = [
+            'A' => $rawOptions['A'] ?? $rawOptions['a'] ?? $rawOptions[0] ?? $this->option_a ?? '',
+            'B' => $rawOptions['B'] ?? $rawOptions['b'] ?? $rawOptions[1] ?? $this->option_b ?? '',
+            'C' => $rawOptions['C'] ?? $rawOptions['c'] ?? $rawOptions[2] ?? $this->option_c ?? '',
+            'D' => $rawOptions['D'] ?? $rawOptions['d'] ?? $rawOptions[3] ?? $this->option_d ?? '',
+            'E' => $rawOptions['E'] ?? $rawOptions['e'] ?? $rawOptions[4] ?? $this->option_e ?? '',
+        ];
+
+        if (isset($options[$correct])) {
+            $correctText = $normalize($options[$correct]);
+            if ($correctText !== '' && $student === $correctText) {
+                return true;
+            }
+        }
+
+        foreach ($options as $letter => $optionText) {
+            $option = $normalize($optionText);
+            if ($option !== '' && $student === $letter && $correct === $option) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Memeriksa apakah tipe soal adalah Essay / Essay Makna / Uraian.
      */
     public function isEssay(): bool

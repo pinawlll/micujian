@@ -59,8 +59,8 @@
                         <tr class="border-b border-slate-200 text-slate-400 uppercase font-black tracking-wider text-[11px]">
                             <th class="py-3 px-4">No</th>
                             <th class="py-3 px-4">Nama Siswa</th>
-                            <th class="py-3 px-4 text-center">PG</th>
-                            <th class="py-3 px-4 text-center">Essay</th>
+                            <th class="py-3 px-4 text-center">PG (%)</th>
+                            <th class="py-3 px-4 text-center">Essay (%)</th>
                             <th class="py-3 px-4 text-center">Nilai Akhir</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-center">Pelanggaran</th>
@@ -75,11 +75,21 @@
                                     <div>{{ $attemptItem->student->name ?? ($attemptItem->user->name ?? 'Siswa') }}</div>
                                     <span class="text-[11px] text-slate-400 font-normal block">NIS: {{ $attemptItem->student->nis ?? '-' }} &bull; Kelas: {{ $attemptItem->student->kelas ?? '-' }}</span>
                                 </td>
+                                @php
+                                    $mcqContribution = ($totalQuestions ?? 0) > 0
+                                        ? round(($attemptItem->mcq_score ?? 0) * ($mcqMax ?? 0) / $totalQuestions, 2)
+                                        : 0;
+                                    $essayContribution = ($totalQuestions ?? 0) > 0
+                                        ? round(($attemptItem->essay_score ?? 0) * ($essayMax ?? 0) / $totalQuestions, 2)
+                                        : 0;
+                                @endphp
                                 <td class="py-3.5 px-4 text-center font-black text-slate-700">
-                                    {{ $attemptItem->mcq_score ?? 0 }}
+                                    {{ $attemptItem->mcq_score ?? 0 }}%
+                                    <span class="block text-[10px] font-semibold text-slate-400">{{ $mcqContribution }} poin</span>
                                 </td>
                                 <td class="py-3.5 px-4 text-center font-black text-slate-700">
-                                    {{ $attemptItem->essay_score ?? 0 }}
+                                    {{ $attemptItem->essay_score ?? 0 }}%
+                                    <span class="block text-[10px] font-semibold text-slate-400">{{ $essayContribution }} poin</span>
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
                                     <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">
