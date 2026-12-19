@@ -110,7 +110,8 @@
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Guru Pengampu</span><span class="font-bold text-slate-800">: {{ $exam->teacher->name ?? Auth::user()->name }}</span></div>
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Total Peserta</span><span class="font-bold text-slate-800">: {{ $attempts->count() }} Siswa</span></div>
                 <div class="flex"><span class="w-32 font-bold text-slate-600">Tanggal Cetak</span><span class="font-bold text-slate-800">: {{ now()->translatedFormat('d F Y H:i') }}</span></div>
-                <div class="flex"><span class="w-32 font-bold text-slate-600">Bobot per Soal</span><span class="font-bold text-slate-800">: {{ $weight ?? 0 }} poin ({{ $totalQuestions ?? 0 }} soal; PG maks {{ $mcqMax ?? 0 }}, Essay maks {{ $essayMax ?? 0 }})</span></div>
+                <div class="flex"><span class="w-32 font-bold text-slate-600">Total Soal</span><span class="font-bold text-slate-800">: {{ $totalQuestions ?? 0 }} soal ({{ $mcqMax ?? 0 }} PG + {{ $essayMax ?? 0 }} Essay)</span></div>
+                <div class="flex"><span class="w-32 font-bold text-slate-600">Nilai Maksimal</span><span class="font-bold text-slate-800">: 100 poin</span></div>
             </div>
         </div>
 

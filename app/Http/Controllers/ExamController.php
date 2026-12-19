@@ -68,6 +68,21 @@ class ExamController extends Controller
             $exams = $query->withCount('questions')->latest()->paginate(12);
             $activeExams = $exams;
             $finishedExams = collect();
+            
+            // Tambahkan data attempt untuk kartu dashboard
+            $exams->load(['attempts' => function ($q) use ($user) {
+                $q->where('student_id', $user->id)
+                  ->orderBy('created_at', 'desc')
+                  ->limit(1);
+            }]);
+            
+            // Buat map attempt siswa untuk view
+            $userAttempts = $exams->flatMap(function ($exam) {
+                return $exam->attempts->isNotEmpty() 
+                    ? [$exam->id => $exam->attempts->first()] 
+                    : [];
+            })->keyBy->id;
+            
         } else {
             // Untuk Guru: Ambil seluruh ujian milik guru yang sedang login (atau filtered by jenjang)
             $query = Exam::where('teacher_id', $user->id)->withCount(['questions', 'attempts']);
@@ -91,6 +106,7 @@ class ExamController extends Controller
             });
 
             $exams = $allExams;
+            $userAttempts = collect();
         }
 
         $pageTitle = 'Daftar Ujian';
@@ -103,7 +119,7 @@ class ExamController extends Controller
             $pageTitle = 'Daftar Ujian - Seluruh Unit (MICXAM)';
         }
 
-        return view('exams.index', compact('exams', 'activeExams', 'finishedExams', 'currentJenjang', 'pageTitle'));
+        return view('exams.index', compact('exams', 'activeExams', 'finishedExams', 'currentJenjang', 'pageTitle', 'userAttempts'));
     }
 
     public function ma(Request $request)

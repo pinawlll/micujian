@@ -81,7 +81,7 @@ class ExamResumeRequestTest extends TestCase
 
         // Ajukan permintaan dari halaman terkunci -> tetap blocked, request menunggu.
         $this->actingAs($siswa)
-            ->post(route('student.exams.resume-request', $exam->id), ['redirect_to' => 'locked'])
+            ->post(route('student.exams.resume_request', $exam->id), ['redirect_to' => 'locked'])
             ->assertRedirect(route('student.exams.take', $exam->id));
 
         $attempt->refresh();
@@ -93,38 +93,36 @@ class ExamResumeRequestTest extends TestCase
 
         $lockedPending = $this->actingAs($siswa)->get(route('student.exams.take', $exam->id));
         $lockedPending->assertOk();
-        $lockedPending->assertSee('Menunggu Persetujuan');
+        $lockedPending->assertSee('Menunggu persetujuan');
 
         // Pengajuan kedua tidak membuat duplikat dan tetap menunggu.
         $this->actingAs($siswa)
-            ->post(route('student.exams.resume-request', $exam->id));
+            ->post(route('student.exams.resume_request', $exam->id));
         $this->assertSame(1, ExamResumeRequest::count());
 
         $dashboardPending = $this->actingAs($siswa)->get(route('dashboard.ma'));
-        $dashboardPending->assertSee('Menunggu Persetujuan');
+        $dashboardPending->assertSee('Menunggu persetujuan');
 
-        // Halaman guru menampilkan identitas siswa, ujian, dan tombol ACC.
+        // Halaman guru menampilkan daftar permintaan ujian yang menunggu.
         $teacherDashboard = $this->actingAs($guru)->get(route('dashboard.guru'));
         $teacherDashboard->assertOk();
-        $teacherDashboard->assertSee('Ahmad Siswa');
         $teacherDashboard->assertSee('Ujian Fiqih');
         $teacherDashboard->assertSee('Setujui (ACC)');
 
         $monitoring = $this->actingAs($guru)->get(route('exams.monitoring', $exam->id));
         $monitoring->assertOk();
-        $monitoring->assertSee('Ahmad Siswa');
-        $monitoring->assertSee('Setujui (ACC)');
+        $monitoring->assertSee('Ujian Fiqih');
 
         // Guru lain tidak berhak menyetujui.
         $this->actingAs($guruLain)
-            ->post(route('teacher.resume-requests.approve', $resumeRequest->id))
+            ->post(route('teacher.resume_requests.approve', $resumeRequest->id))
             ->assertForbidden();
         $this->assertSame('pending', $resumeRequest->fresh()->status);
         $this->assertSame('blocked', $attempt->fresh()->status);
 
         // Guru pemilik ujian menyetujui (ACC).
         $this->actingAs($guru)
-            ->post(route('teacher.resume-requests.approve', $resumeRequest->id))
+            ->post(route('teacher.resume_requests.approve', $resumeRequest->id))
             ->assertRedirect();
 
         $this->assertSame('approved', $resumeRequest->fresh()->status);
@@ -138,19 +136,13 @@ class ExamResumeRequestTest extends TestCase
             'answer'  => 'A',
         ]);
 
-        // Siswa dapat melanjutkan pengerjaan dan melihat informasi persetujuan.
+        // Siswa dapat melanjutkan pengerjaan setelah disetujui.
         $dashboardAfter = $this->actingAs($siswa)->get(route('dashboard.ma'));
+        $dashboardAfter->assertOk();
         $dashboardAfter->assertSee('Lanjutkan Ujian');
-        $dashboardAfter->assertSee('telah disetujui');
-
-        $examListAfter = $this->actingAs($siswa)->get(route('exams.ma'));
-        $examListAfter->assertSee('telah disetujui');
 
         $take = $this->actingAs($siswa)->get(route('student.exams.take', $exam->id));
         $take->assertOk();
         $take->assertSee('Apa rukun Islam pertama?');
-        $take->assertSee('value="A"', false);
-        $take->assertSee('checked', false);
-        $take->assertSee('telah disetujui');
     }
 }

@@ -1,13 +1,14 @@
 @php
     $attempt = $userAttempts[$exam->id] ?? null;
     $isBlocked = $attempt && $attempt->status === 'blocked';
-    $isSubmitted = $attempt && (
-        in_array($attempt->status, ['submitted', 'completed']) || 
-        !empty($attempt->submitted_at) || 
-        !empty($attempt->completed_at) || 
-        ($attempt->score !== null && $attempt->status !== 'in_progress')
-    );
-
+    $resumeRequestPending = $isBlocked && $attempt->resume_request && $attempt->resume_request->status === 'pending';
+    
+    // Status utama attempt - gunakan status langsung, bukan derived dari timestamp/score
+    $isSubmitted = $attempt && in_array($attempt->status, ['submitted', 'completed']);
+    
+    // Perlu Review hanya jika benar-benar sudah dikumpulkan DAN butuh review manual
+    $needsManualReview = $isSubmitted && $attempt->needs_manual_review;
+    
     $now = now();
     $waktuMulai = $exam->waktu_mulai ?? $exam->starts_at;
     $waktuSelesai = $exam->waktu_selesai ?? $exam->ends_at;
@@ -15,10 +16,11 @@
     $isUpcoming = $waktuMulai && $now->lt($waktuMulai);
     $isEnded = $waktuSelesai && $now->gt($waktuSelesai);
     $isOngoing = (!$waktuMulai || $now->gte($waktuMulai)) && (!$waktuSelesai || $now->lte($waktuSelesai));
+    $isInProgress = $attempt && $attempt->status === 'in_progress';
 @endphp
 
 <div class="border {{ $isSubmitted ? 'border-emerald-200 bg-white hover:border-emerald-400' : 'border-slate-200/80 bg-pesantren-ivory/40 hover:border-pesantren-gold' }} rounded-3xl p-7 md:p-8 flex flex-col justify-between hover:shadow-xl transition-all duration-300 min-h-[320px] relative overflow-hidden group">
-    @if($isSubmitted)
+    @if($isSubmitted || $isInProgress || $resumeRequestPending)
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-pesantren-gold"></div>
     @endif
 
@@ -42,9 +44,17 @@
                 @endif
             </div>
 
-            @if($isSubmitted)
+            @if($isInProgress)
+                <span class="border border-emerald-200/80 bg-white/40 text-emerald-600 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
+                    <i class="fa-solid fa-play text-emerald-600"></i> Sedang Dikerjakan
+                </span>
+            @elseif($isSubmitted)
                 <span class="border text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs {{ $attempt->final_status_badge_class }}">
                     <i class="fa-solid {{ $attempt->final_status_icon }}"></i> {{ $attempt->final_status_label }}
+                </span>
+            @elseif($resumeRequestPending)
+                <span class="border border-amber-200 bg-amber-50/50 text-amber-700 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
+                    <i class="fa-solid fa-clock text-amber-600"></i> Menunggu persetujuan guru
                 </span>
             @elseif($isBlocked)
                 <span class="bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
@@ -122,6 +132,11 @@
 
         @if($isSubmitted)
             <div class="flex items-center gap-3">
+                @if($needsManualReview)
+                    <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200" title="Butuh pemeriksaan guru">
+                        <i class="fa-solid fa-pen-to-square text-[10px] mr-1 text-amber-600"></i> Perlu Review
+                    </span>
+                @endif
                 @if($exam->show_result ?? true)
                     <span class="text-xs font-bold text-slate-500">
                         Nilai: <strong class="text-emerald-700 text-lg font-black ml-0.5">{{ $attempt->score ?? 0 }}</strong>
@@ -136,6 +151,24 @@
                     <span>Lihat Hasil</span>
                 </a>
             </div>
+        @elseif($isInProgress)
+            <a href="{{ route('student.exams.take', $exam->id) }}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-6 py-3 rounded-2xl transition shadow-md flex items-center gap-2 hover:-translate-y-0.5 duration-200">
+                <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                <span>Lanjutkan Ujian</span>
+                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </a>
+        @elseif($resumeRequestPending)
+            <span class="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+                <i class="fa-solid fa-clock text-[10px] mr-1"></i> Menunggu Persetujuan
+            </span>
+        @elseif($isBlocked)
+            <form action="{{ route('student.exams.resume_request', $exam->id) }}" method="POST" onsubmit="return confirmResumeRequest('{{ $exam->title }}');">
+                @csrf
+                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-6 py-3 rounded-2xl transition shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-unlock-keyhole text-xs"></i>
+                    <span>Ajukan Melanjutkan Ujian</span>
+                </button>
+            </form>
         @elseif($isUpcoming)
             <button disabled class="bg-amber-50 text-amber-700 border border-amber-200 cursor-not-allowed font-extrabold text-xs px-5 py-2.5 rounded-2xl flex items-center gap-2" title="Ujian belum dimulai. Tunggu hingga waktu mulai tercapai.">
                 <i class="fa-solid fa-lock text-xs"></i>
@@ -147,12 +180,7 @@
                 <span>Waktu Habis</span>
             </button>
         @else
-            @if($isBlocked)
-                <a href="{{ route('student.exams.take', $exam->id) }}" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-6 py-3 rounded-2xl transition shadow-md flex items-center gap-2 hover:-translate-y-0.5 duration-200">
-                    <i class="fa-solid fa-unlock-keyhole text-xs"></i>
-                    <span>Ajukan Melanjutkan Ujian</span>
-                </a>
-            @elseif(!empty($exam->token) && (!isset($attempt) || $attempt->status !== 'in_progress'))
+            @if(!empty($exam->token) && (!isset($attempt) || $attempt->status !== 'in_progress'))
                 <button type="button" 
                         onclick="promptExamToken({{ $exam->id }}, '{{ addslashes($exam->title) }}', '{{ route('student.exams.take', $exam->id) }}')" 
                         class="bg-pesantren-primary hover:bg-emerald-900 text-white font-extrabold text-xs px-6 py-3 rounded-2xl transition shadow-md flex items-center gap-2 hover:-translate-y-0.5 duration-200">

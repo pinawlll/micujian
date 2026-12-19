@@ -290,6 +290,10 @@
                     @php
                         $mcqItems = [];
                         $essayItems = [];
+                        
+                        // Buat array untuk menyimpan info navigasi per index
+                        $questionTypes = []; // index => ['isEssay' => bool, 'questionId' => int]
+                        
                         foreach ($exam->questions as $idx => $q) {
                             $isQEssay = method_exists($q, 'isEssay')
                                 ? $q->isEssay()
@@ -305,6 +309,12 @@
                                 'isAnswered' => $isQAnswered,
                             ];
 
+                            // Simpan info tipe untuk navigasi JavaScript
+                            $questionTypes[$idx] = [
+                                'isEssay' => $isQEssay,
+                                'questionId' => $q->id,
+                            ];
+
                             if ($isQEssay) {
                                 $essayItems[] = $itemData;
                             } else {
@@ -312,6 +322,10 @@
                             }
                         }
                         $hasBothTypes = count($mcqItems) > 0 && count($essayItems) > 0;
+                        
+                        // Total soal pilihan ganda untuk navigasi antar kategori
+                        $totalMcq = count($mcqItems);
+                        $totalityQuestions = $exam->questions->count();
                     @endphp
 
                     <div class="space-y-4 max-h-[55vh] lg:max-h-[calc(100vh-260px)] overflow-y-auto">
@@ -479,6 +493,40 @@
 
     let currentIndex = 0;
     const totalQuestions = {{ $exam->questions->count() }};
+    const totalMcq = {{ $totalMcq ?? 0 }};
+    
+    // Data tipe soal per index untuk navigasi kategori
+    const questionTypes = @json($questionTypes);
+
+    // Helper: dapatkan next index berdasarkan logika kategori
+    function getNextMcqIndex(currentIdx) {
+        // Cari index essay pertama setelah semua essay
+        for (let i = currentIdx + 1; i < totalQuestions; i++) {
+            if (!questionTypes[i].isEssay) return i;
+        }
+        return -1; // tidak ada lagi
+    }
+    
+    function getNextEssayIndex(currentIdx) {
+        for (let i = currentIdx + 1; i < totalQuestions; i++) {
+            if (questionTypes[i].isEssay) return i;
+        }
+        return -1;
+    }
+    
+    function getPrevMcqIndex(currentIdx) {
+        for (let i = currentIdx - 1; i >= 0; i--) {
+            if (!questionTypes[i].isEssay) return i;
+        }
+        return -1;
+    }
+    
+    function getPrevEssayIndex(currentIdx) {
+        for (let i = currentIdx - 1; i >= 0; i--) {
+            if (questionTypes[i].isEssay) return i;
+        }
+        return -1;
+    }
 
     function jumpToQuestion(index) {
         document.querySelectorAll('.question-card').forEach(card => card.classList.add('hidden'));
@@ -501,8 +549,56 @@
         }
     }
 
-    function nextQuestion(index) { if (index < totalQuestions - 1) jumpToQuestion(index + 1); }
-    function prevQuestion(index) { if (index > 0) jumpToQuestion(index - 1); }
+    function nextQuestion(index) {
+        const isCurrentEssay = questionTypes[index].isEssay;
+        
+        if (isCurrentEssay) {
+            // Jika saat ini essay, cari essay berikutnya
+            const nextIdx = getNextEssayIndex(index);
+            if (nextIdx >= 0) return jumpToQuestion(nextIdx);
+            // Tidak ada essay lagi, tidak ada next
+        } else {
+            // Jika saat ini pilihan ganda
+            const nextIdx = index + 1;
+            if (nextIdx >= totalQuestions) return; // tidak ada next
+            
+            // Jika next adalah essay (artinya sudah habis semua MCQ)
+            if (questionTypes[nextIdx].isEssay) {
+                return jumpToQuestion(nextIdx);
+            }
+            // Kalau masih MCQ, lanjutkan langsung ke MCQ berikutnya
+            return jumpToQuestion(nextIdx);
+        }
+    }
+
+    function prevQuestion(index) {
+        const isCurrentEssay = questionTypes[index].isEssay;
+        
+        if (isCurrentEssay) {
+            // Jika saat ini essay, cari essay sebelum ini
+            const prevIdx = getPrevEssayIndex(index);
+            if (prevIdx >= 0) return jumpToQuestion(prevIdx);
+            // Tidak ada essay lagi di sebelah kiri - kembali ke MCQ terakhir
+            // MCQ terakhir berada di indeks sebelum essay pertama
+            // Cari MCQ terakhir dengan melakukan loop dari kanan ke kiri
+            for (let i = index - 1; i >= 0; i--) {
+                if (!questionTypes[i].isEssay) {
+                    return jumpToQuestion(i);
+                }
+            }
+        } else {
+            // Jika saat ini pilihan ganda
+            if (index === 0) return; // tidak ada prev
+            
+            const prevIdx = index - 1;
+            // Jika prev adalah MCQ
+            if (!questionTypes[prevIdx].isEssay) {
+                return jumpToQuestion(prevIdx);
+            }
+            // Kalau sebelahnya essay (artinya MCQ terakhir), kembali ke MCQ terakhir
+            return jumpToQuestion(prevIdx);
+        }
+    }
 
     let essayDebounceTimers = {};
 
