@@ -85,6 +85,15 @@ class ExamAttempt extends Model
     }
 
     /**
+     * Relasi ke permintaan lanjutkan ujian (jika ada).
+     */
+    public function resume_request()
+    {
+        return $this->hasOne(ExamResumeRequest::class, 'student_id', 'student_id')
+            ->where('exam_id', $this->exam_id);
+    }
+
+    /**
      * Accessor untuk Nilai Akhir (alias dari kolom score).
      */
     public function getFinalScoreAttribute()

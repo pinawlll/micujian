@@ -16,12 +16,14 @@ class ExamResumeRequest extends Model
         'exam_id',
         'student_id',
         'status',
+        'requested_at',
         'approved_by',
         'approved_at',
     ];
 
     protected $casts = [
-        'approved_at' => 'datetime',
+        'requested_at' => 'datetime',
+        'approved_at'  => 'datetime',
     ];
 
     public function exam()

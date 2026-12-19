@@ -183,16 +183,80 @@ class StudentExamController extends Controller
                 ->with('error', 'Waktu pelaksanaan ujian telah berakhir.');
         }
 
-        $allQuestions = $exam->questions;
+        $allQuestions = $exam->questions()->get();
 
         // 7. Fitur Acak Urutan Soal (per pengerjaan ExamAttempt)
+        // Soal PILIHAN GANDA dan ESSAY tetap terpisah, tidak boleh tercampur
         if ($exam->randomize_questions) {
             $order = $attempt->question_order;
             if (is_string($order)) {
                 $order = json_decode($order, true);
             }
-            if (empty($order) || !is_array($order)) {
-                $order = $allQuestions->pluck('id')->shuffle()->values()->toArray();
+            
+            // Helper untuk memeriksa tipe soal
+            $isQuestionEssay = function ($q) {
+                $qType = strtolower(trim((string)$q->type));
+                return str_contains($qType, 'essay') 
+                    || str_contains($qType, 'uraian')
+                    || str_contains($qType, 'esai')
+                    || str_contains($qType, 'makna');
+            };
+
+            // Dapatkan map question_id => isEssay untuk validasi cepat
+            $questionTypeMap = $allQuestions->mapWithKeys(function ($q) use ($isQuestionEssay) {
+                return [$q->id => $isQuestionEssay($q)];
+            })->toArray();
+            
+            // Validasi apakah order masih konsisten dengan pemisahan kategori
+            // Aturan: semua MCQ harus berada SEBELUM essay, tidak boleh ada MCQ setelah essay
+            $isValidOrder = function ($orderArray, $typeMap) {
+                if (empty($orderArray)) return false;
+                $seenEssay = false;
+                foreach ($orderArray as $qid) {
+                    if (!isset($typeMap[$qid])) return false;
+                    $isEssay = $typeMap[$qid];
+                    if ($isEssay) {
+                        $seenEssay = true;
+                    } elseif ($seenEssay) {
+                        // MCQ ditemukan SETELAH essay - tidak valid
+                        return false;
+                    }
+                }
+                return true;
+            };
+
+            // Jika order belum ada, tidak valid, atau tidak konsisten dengan aturan kategori, buat ulang
+            $needsRegeneration = empty($order) || !is_array($order) 
+                || !$isValidOrder($order, $questionTypeMap);
+            
+            if ($needsRegeneration) {
+                //pisahkan soal berdasarkan tipe
+                $mcqQuestions = $allQuestions->filter(function ($q) use ($isQuestionEssay) {
+                    return !$isQuestionEssay($q);
+                });
+                $essayQuestions = $allQuestions->filter(function ($q) use ($isQuestionEssay) {
+                    return $isQuestionEssay($q);
+                });
+
+                // Fisher-Yates Shuffle untuk distribusi acak yang lebih baik
+                $fisherYatesShuffle = function (&$array) {
+                    $count = count($array);
+                    for ($i = $count - 1; $i > 0; $i--) {
+                        $j = random_int(0, $i);
+                        [$array[$i], $array[$j]] = [$array[$j], $array[$i]];
+                    }
+                };
+                
+                //acak masing-masing kategori terpisah
+                $mcqOrder = $mcqQuestions->pluck('id')->values()->toArray();
+                $essayOrder = $essayQuestions->pluck('id')->values()->toArray();
+
+                // Gunakan Fisher-Yates shuffle untuk distribusi yang merata
+                $fisherYatesShuffle($mcqOrder);
+                $fisherYatesShuffle($essayOrder);
+
+                //gabungkan: semua pilihan ganda dulu, baru essay
+                $order = array_merge($mcqOrder, $essayOrder);
                 $attempt->update(['question_order' => $order]);
             }
 
@@ -716,6 +780,7 @@ class StudentExamController extends Controller
                 'exam_id' => $exam->id,
                 'student_id' => $user->id,
                 'status' => ExamResumeRequest::STATUS_PENDING,
+                'requested_at' => now(),
             ]);
 
             return [
